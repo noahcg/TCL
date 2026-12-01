@@ -465,7 +465,6 @@ LABratio`,
   max-inline-size: 100%;
   aspect-ratio: 8 / 5;
   border: 2px solid currentColor;
-  border-radius: 0.25rem;
 }`,
   },
 };

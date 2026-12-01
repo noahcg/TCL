@@ -1,14 +1,17 @@
 for (const button of document.querySelectorAll('.copy')) {
   if (!navigator.clipboard?.writeText) continue;
+  const block = button.closest('.code-block');
   const announcement = document.createElement('span');
   announcement.className = 'copy-feedback';
   announcement.setAttribute('role', 'status');
-  button.before(announcement);
+  const feedback = block.querySelector('[data-copy-feedback]');
+  if (feedback) feedback.append(announcement);
+  else button.before(announcement);
   button.hidden = false;
   let reset;
   button.addEventListener('click', async () => {
     try {
-      await navigator.clipboard.writeText(button.closest('.code-block').querySelector('pre').textContent);
+      await navigator.clipboard.writeText(block.querySelector('pre').textContent);
       announcement.textContent = 'Copied.';
       clearTimeout(reset);
       reset = setTimeout(() => { announcement.textContent = ''; }, 2400);

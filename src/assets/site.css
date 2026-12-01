@@ -669,7 +669,7 @@ th { background:var(--soft) }
 .prose table code { white-space:nowrap }
 .prose table th:first-child,.prose table td:first-child { min-width:4.5rem }
 .code-block { border:1px solid #49604c; border-radius:.9rem }
-.articles-detail .prose .code-block:not(.layout-demo .code-block) { border-radius:4px }
+.articles-detail .prose .code-block:not(.layout-demo .code-block, .lab-article-source) { border-radius:4px }
 .code-toolbar { padding:.55rem .75rem .25rem }
 .copy { min-height:36px; border-radius:.45rem }
 /* A warm, readable palette tuned to the existing deep-green code panels. */

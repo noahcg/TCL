@@ -39,6 +39,8 @@ An example has a title, semantic HTML and CSS. Set `code` to `both` or `css` to 
 
 A slot can appear in HTML, CSS or both. For example, a CSS declaration `justify-content: LABalignment` reads a control with `key: 'alignment'`. The first option sets the default. String choices supply their own values. An object choice supplies a visible `label` and one or more named replacements. Keep replacement values in the trusted configuration.
 
+Set a control's `group` to give related settings a shared fieldset legend. Use `technical: true` when the label and values are CSS syntax. The inspector groups width, height, presets and actual size automatically. Set `boundary: true` when a square dashed edge demonstrates the specimen's actual sizing boundary.
+
 ```js
 {
   title: 'Group alignment',
@@ -94,3 +96,27 @@ On Node 22.23.5, verification passed all 59 unit tests and the production SEO au
 The repository browser suite passed 222 checks across Chromium and mobile WebKit. All eight guide tests also passed in Firefox. The full guide axe scans reported zero violations for the selected WCAG A/AA rules. Visual review covered the index, anatomy outlines, footer space, dialog, split screen, axes, measured bars and mobile controls. Actual Chromium tab zoom reduced a 1280px viewport to 640px and 320px. At 400% with RTL, forced colors and WCAG text-spacing overrides together, document width equaled viewport width.
 
 Two fixes came out of verification. The shared wordmark now wraps when enlarged spacing exhausts its available width. The Studio preview regression test captures the current monthly selection before opening a preview, so it still tests selection preservation after the calendar changes. Assistive-technology review with a human screen-reader user remains outstanding.
+
+### Flexbox UI refinement review
+
+| Checklist area | Evidence and result |
+| --- | --- |
+| Scope and brand | The draft article, its visual index and all 46 figures were reviewed, including the 14 real-world patterns. The work follows DD-01, DD-02, DD-08, DD-11 and DD-12. It addresses catalog entries 19, 26, 54, 91, 93, 95 and 97. Lab controls use 6px corners, preview and source surfaces use 8px, and the outer figure uses 12px. Teaching boundaries stay square where necessary. The article remains a private draft. |
+| Visual evidence | The private preview supplied the baseline. Before and after captures cover the entire article and individual figures at 320, 390, 768, 1024 and 1440 CSS px, with a dark desktop capture as well. Local evidence is in `artifacts/flexbox-refinement/`. The review corrected early stacking, segmented preset wrapping at 200% text size, and narrow cheat-sheet cells. |
+| Function and editorial accuracy | Browser checks exercised every option and preset, reset, fragment navigation, synchronized source, width announcements, all six troubleshooting fixes and all fourteen standalone snippets. Keyboard review covered the slider, a preset, code disclosure and the copy/read sequence. Clipboard denial produced manual-copy feedback. Without JavaScript, the default examples, source disclosures and article anchors remained usable. |
+| Responsive behavior and accessibility | The article fit all five viewports, and code, cheat-sheet tables and specific specimens retained local overflow where needed. Chromium passed native 200% and 400% tab zoom, 200% text at 320 CSS px, and combined 400% zoom, RTL, WCAG text spacing, reduced motion and forced colors. The 318 rendered Lab and source controls checked at each width met the 24px target minimum. The guide's light and dark WCAG-tagged axe scans reported zero violations. |
+| Contrast and state | Caption text measured 6.87:1 in light and 9.39:1 in dark. Control borders measured at least 3.81:1 against their adjacent panel or field. The lowest-contrast syntax token measured 6.57:1 on the source background. Focus uses visible outlines, presets expose pressed state and underline the selected label, and the axis labels pair solid and dashed directional guides. |
+| Implementation and verification | On Node 22.23.3, the repository verification passed content, build, SEO, 59 unit tests and 234 Chromium and mobile WebKit checks. The final guide-specific run passed 27 checks across Chromium, mobile WebKit and Firefox. Shared source and copy behavior is reused, and the preview skin stays separate from runnable CSS. |
+| Remaining coverage | Manual screen-reader and physical-device review remain open. The implementation has been verified locally for draft review. |
+
+Changed files include `src/layout-lab/{lab.css,lab.js,sample.css,flexbox.css}`, `src/build/layout-demos/{index.mjs,mechanics.mjs,flexbox.mjs}`, `src/build/pages.mjs`, `src/assets/{site.css,site.js}`, `tests/browser/flexbox-guide.spec.mjs` and this review record.
+
+### Targeted square-corner and control review
+
+| Checklist area | Evidence and result |
+| --- | --- |
+| Scope and brand | Shared Layout Lab controls, preview skins, thumbnail links and source panels use square corners. The folder icon is also square in its copied specimen styles. Circular avatars, tag pills and native range tracks and thumbs retain their shapes. DD-01, DD-02, DD-04, DD-08, DD-11 and DD-12 apply. The public article frame and publication status remain intact. |
+| Visual evidence | Compared the previous draft with desktop and phone renders of all 46 figures, including the fourteen real-world patterns, as well as the index and cheat sheet. The control labels and readouts share a line where space permits. Reset shares a row in the audited standard-width layouts. Educational preview dimensions and space still follow the specimen CSS. Evidence is under `artifacts/flexbox-refinement/`. |
+| Computed styles and accessibility | Chromium, WebKit and Firefox inspected the rendered corners, including inside shadow roots, at 320, 390, 768 and 1440 CSS px. The only nonzero element radii belonged to avatars and tag links. All 43 measured select indicators occupied 14px boxes with an approximately 14px logical end inset and were vertically centered in light, dark and RTL checks. The select retains keyboard focus and the decorative indicator leaves clearance for the selected text. Chromium emulation verified the native forced-colors fallback. Visible control targets met the 24px minimum, with no page-level overflow at the audited widths or in the 200% text test. |
+| Function and verification | The repository verification passed content, build, SEO, 59 unit tests and 234 browser tests. The Flexbox guide passed separately in Firefox. Tested native selection, slider and preset measurements, Reset, source synchronization, copy success and clipboard denial, and no-script source access. A separate Firefox homepage style-query check failed in both the committed baseline and the working tree. |
+| Remaining coverage | Physical Windows high-contrast rendering and manual screen-reader testing remain open. |

@@ -16,9 +16,11 @@ function initialize(figure) {
   const viewport = figure.querySelector('.lab-window');
   const width = controls.querySelector('[data-width]');
   const height = controls.querySelector('[data-height]');
-  const selects = Array.from(controls.querySelectorAll('select'));
+  const presets = Array.from(controls.querySelectorAll('[data-preset]'));
+  const selects = model.controls.map(({key}) => controls.querySelector(`[data-choice="${CSS.escape(key)}"]`));
   const htmlCode = figure.querySelector('[data-language="html"] code');
   const slots = Array.from(figure.querySelectorAll('[data-slot]'));
+  const widthMeasure = controls.querySelector('.lab-measure');
   const readout = controls.querySelector('.lab-readout');
   const status = controls.querySelector('[data-status]');
   const announceItemWidths = figure.dataset.demo === 'flex-grow';
@@ -32,11 +34,18 @@ function initialize(figure) {
   variants.set(initialKey,original);
   let activeKey = initialKey;
   let desiredWidth = model.width;
+  let selectedPreset = -1;
   let currentCSS = null;
   let itemWidths;
   let widthsBeforeInput;
   let widthAnnouncement;
+  let measurement = '';
   const sheet = new CSSStyleSheet();
+
+  function presetWidths() {
+    const min = Number(width.min), max = Number(width.max);
+    return max > 560 ? [Math.max(min,280),Math.max(min,560),max] : [min,Math.round((min+max)/2),max];
+  }
 
   function measure() {
     const room = Math.floor(stage.clientWidth);
@@ -50,10 +59,18 @@ function initialize(figure) {
     const measured = px(host.getBoundingClientRect().width);
     const parts = [`Preview ${measured} CSS px wide`];
     if (height) parts.push(`${px(viewport.getBoundingClientRect().height)} px high`);
-    if (width) width.setAttribute('aria-valuetext',`${measured} CSS pixels`);
+    if (width) {
+      widthMeasure.textContent = `${measured} CSS px`;
+      const sizes = presetWidths();
+      const actual = Number(width.value);
+      const active = sizes[selectedPreset] === actual ? selectedPreset : sizes.lastIndexOf(actual);
+      width.setAttribute('aria-valuetext',`${measured} CSS pixels`);
+      presets.forEach((button,i) => button.setAttribute('aria-pressed',String(i === active)));
+    }
     if (height) height.setAttribute('aria-valuetext',height.value+' CSS pixels');
     itemWidths = inspections[model.inspector]?.(sample,measured,parts);
-    readout.textContent = parts.join(' · ');
+    measurement = parts.join(' · ');
+    readout.textContent = width ? parts.slice(1).join(' · ') : measurement;
   }
   function update() {
     const values = {};
@@ -88,7 +105,10 @@ function initialize(figure) {
 
   controls.addEventListener('input',event=>{
     const previousWidths = itemWidths;
-    if (event.target===width) desiredWidth = Number(width.value);
+    if (event.target===width) {
+      desiredWidth = Number(width.value);
+      selectedPreset = -1;
+    }
     update();
     if (!announceItemWidths) return;
     if (event.target!==width) {
@@ -108,16 +128,16 @@ function initialize(figure) {
     if (button.hasAttribute('data-reset')) {
       selects.forEach(select=>{select.selectedIndex=0;});
       desiredWidth = model.width;
+      selectedPreset = -1;
       if (height) height.value = model.height;
-      viewport.scrollTop = viewport.scrollLeft = 0;
+      for (const scroller of [stage,viewport]) scroller.scrollTo(0,0);
     } else if (button.hasAttribute('data-preset')) {
-      const min = Number(width.min), max = Number(width.max);
-      const presets = max > 560 ? [280,560,max] : [min,Math.round((min+max)/2),max];
-      desiredWidth = presets[Number(button.dataset.preset)];
+      selectedPreset = Number(button.dataset.preset);
+      desiredWidth = presetWidths()[selectedPreset];
     } else return;
     if (announceItemWidths) cancelWidthAnnouncement();
     update();
-    status.textContent = (button.hasAttribute('data-reset')?'Reset. ':'')+readout.textContent;
+    status.textContent = (button.hasAttribute('data-reset')?'Reset. ':'')+measurement;
   });
   update();
   observers.set(stage,measure);

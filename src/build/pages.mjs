@@ -364,10 +364,12 @@ export function resourcesPage(entries) {
     </div>`;
 }
 
-function codeControls(html) {
+function codeControls(html, lab = false) {
   return highlightCodeBlocks(html).replace(/<pre\b[^>]*>[\s\S]*?<\/pre>/gi, block => {
     const pre = block.replace(/^<pre\b([^>]*)>/i, '<pre tabindex="0"$1>');
-    return `<div class="code-block"><div class="code-toolbar"><button type="button" class="copy" hidden>Copy code</button></div>${pre}</div>`;
+    const language = lab ? /\blanguage-([\w-]+)/i.exec(block.match(/<code\b[^>]*>/i)?.[0] || '')?.[1] : '';
+    const label = lab ? `<span class="code-language">${e(language && language !== 'plaintext' ? language.toUpperCase() : 'Code')}</span>` : '';
+    return `<div class="code-block${lab?' lab-article-source':''}"><div class="code-toolbar">${label}<button type="button" class="copy" hidden>Copy code</button></div>${pre}</div>`;
   });
 }
 
@@ -465,7 +467,7 @@ export function detail(entry, entries = []) {
         ${entry.type === 'article' && display.lede ? `<div class="article-opening"><p>${e(display.lede)}</p></div>` : ''}
         ${entry.type === 'quick-win' ? `<p class="quick-published">Published ${dateLabel(entry.date)}</p>` : ''}
         ${entry.slug === 'text-margin-trim' && entry.type === 'article' ? `<aside class="editorial-correction" aria-label="CSS terminology correction"><strong>CSS terminology update</strong><p>The original article below uses the name <code>text-margin-trim</code>. The current CSS properties are <code>text-box-trim</code> and <code>text-box-edge</code>. Use the <a href="/quick-wins/trim-unwanted-spacing-from-text-edges/">current text-box-trim example</a> and <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/text-box-trim">MDN reference</a> for implementation.</p></aside>` : ''}
-        ${enhanceArticle(codeControls(html).replace(/<table\b[^>]*>[\s\S]*?<\/table>/gi, table => `<div class="table-scroll" tabindex="0" role="region" aria-label="Article table">${table}</div>`),entry)}
+        ${enhanceArticle(codeControls(html, usesDemos(entry)).replace(/<table\b[^>]*>[\s\S]*?<\/table>/gi, table => `<div class="table-scroll" tabindex="0" role="region" aria-label="Article table">${table}</div>`),entry)}
         ${entry.url ? `<p><a class="text-link" href="${e(entry.url)}">Visit ${e(entry.title)} ${arrow}</a></p>` : ''}
         ${credit(entry)}
         ${relatedReading(entry, entries)}

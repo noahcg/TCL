@@ -84,9 +84,12 @@ test('every option, width preset, source panel and reset stays synchronized',asy
       }
       for (const button of figure.querySelectorAll('[data-preset]')) {
         button.click();
+        check(figure.querySelector('[data-preset][aria-pressed="true"]')===button,id+' active preset');
         const actual=host.getBoundingClientRect().width;
         check(actual<=figure.querySelector('.lab-stage').clientWidth+1,id+' width cap');
-        check(figure.querySelector('.lab-readout').textContent.includes(Number(actual.toFixed(1))+' CSS px wide'),id+' measured width');
+        const width=Number(actual.toFixed(1));
+        check(figure.querySelector('.lab-measure').textContent===width+' CSS px',id+' measured width');
+        check(figure.querySelector('[data-width]').getAttribute('aria-valuetext')===width+' CSS pixels',id+' accessible width');
       }
       figure.querySelector('[data-reset]').click();
       check(panel?.textContent===firstCSS,id+' reset CSS');
@@ -153,8 +156,11 @@ test('the narrow growth slider reports settled item widths without moving focus'
 
   await slider.press('Home');
   await expect(readout).toContainText('A: 100 → 75 px');
+  const narrow = example.getByRole('button', { name: 'Narrow', exact: true });
+  await expect(narrow).toHaveAttribute('aria-pressed', 'true');
   await page.clock.runFor(200);
   await slider.press('ArrowRight');
+  await expect(narrow).toHaveAttribute('aria-pressed', 'false');
   await page.clock.runFor(200);
   await expect(status).toBeEmpty();
   await slider.press('ArrowRight');
@@ -174,12 +180,13 @@ test('the narrow growth slider reports settled item widths without moving focus'
   await slider.press('Home');
   await example.getByRole('button', { name: 'Narrow', exact: true }).press('Enter');
   await page.clock.runFor(350);
-  await expect(status).toHaveText(await readout.textContent());
+  await expect(status).toHaveText('Preview 160 CSS px wide · ' + await readout.textContent());
 
   await slider.press('End');
   await example.getByRole('button', { name: 'Reset', exact: true }).press('Enter');
   await page.clock.runFor(350);
-  await expect(status).toHaveText('Reset. ' + await readout.textContent());
+  const actual = await slider.getAttribute('aria-valuetext');
+  await expect(status).toHaveText(`Reset. Preview ${actual.replace('pixels', 'px')} wide · ${await readout.textContent()}`);
 });
 
 test('copy uses the active CSS and announces success',async({page,studio,browserName,context})=>{
@@ -220,6 +227,9 @@ test('WCAG checks, 320px reflow, text spacing, RTL and color schemes',async({pag
   const audit=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();
   expect(audit.violations.map(v=>({id:v.id,targets:v.nodes.slice(0,4).map(n=>n.target)}))).toEqual([]);
   await page.setViewportSize({width:320,height:800});
+  const cheatSheet = page.locator('.table-scroll').filter({has:page.getByRole('columnheader',{name:'Common values',exact:true})}).first();
+  expect(await cheatSheet.evaluate(el=>el.scrollWidth>el.clientWidth)).toBe(true);
+  expect(await cheatSheet.locator('tbody tr').first().evaluate(row=>row.getBoundingClientRect().height)).toBeLessThan(180);
   await page.evaluate(()=>{
     document.documentElement.dir='rtl';
     const spacing = new CSSStyleSheet();

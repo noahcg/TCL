@@ -9,10 +9,11 @@ h1 { font-size:1.85em }
 p { line-height:1.45 }
 p + p,h1 + p,h2 + p { margin-block-start:.4em }
 a { color:var(--lab-accent); text-decoration:underline; text-underline-offset:.18em }
-input,textarea,button,.account,.empty-state-action { background:var(--lab-paper); color:var(--lab-ink); font:inherit; border:1px solid var(--lab-line); border-radius:.35rem; padding:.45em .7em; max-inline-size:100%; opacity:1; -webkit-text-fill-color:currentColor }
+input,textarea,button,.account,.empty-state-action { background:var(--lab-paper); color:var(--lab-ink); font:inherit; border:1px solid var(--lab-line); border-radius:0; padding:.45em .7em; max-inline-size:100%; opacity:1; -webkit-text-fill-color:currentColor }
+input[type="search"] { appearance:none }
 input::placeholder { color:var(--lab-secondary); opacity:1 }
 textarea { min-block-size:4rem; resize:none }
 button,.account,.empty-state-action { font-weight:600; font-size:.9em; align-content:center }
-button:last-child,.account,.empty-state-action { background:var(--lab-dark); color:var(--lab-light); border-color:var(--lab-dark) }
+button:last-child,.account,.empty-state-action { background:var(--lab-dark); color:var(--lab-light); border-color:var(--lab-line) }
 label { color:var(--lab-secondary); font-size:.88em; font-weight:600 }
 :focus-visible { outline:3px solid var(--lab-accent); outline-offset:-3px }

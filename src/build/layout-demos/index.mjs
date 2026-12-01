@@ -8,8 +8,8 @@ import { examples as registry, indexes, markersIn } from './registry.mjs';
 
 const base = '/assets/layout-lab/';
 export const usesDemos = entry => Boolean(entry?.demoIds?.length);
-const options = spec => (spec.controls || []).map(({key,label,values})=>({
-  key,label,values:values.map(value=>typeof value === 'string' ? { label:value, [key]:value } : value),
+const options = spec => (spec.controls || []).map(({key,label,values,group,technical})=>({
+  key,label,group,technical,values:values.map(value=>typeof value === 'string' ? { label:value, [key]:value } : value),
 }));
 const defaults = spec => Object.assign({},...options(spec).map(control=>control.values[0]));
 function defaultStyles() {
@@ -54,14 +54,48 @@ function host(id,html) {
 }
 function codePanel(language, highlighted, open = false) {
   const label = language.toUpperCase();
-  return `<details class="lab-code" data-language="${language}"${open ? ' open' : ''}><summary>${label}</summary><div class="code-block"><div class="code-toolbar"><span class="code-language">${label}</span><button class="copy" type="button" hidden>Copy ${label}</button></div><pre tabindex="0" aria-label="${label} example">${highlighted}</pre></div></details>`;
+  return `<details class="lab-code code-block" data-language="${language}"${open ? ' open' : ''}><summary>${label}</summary><button class="copy" type="button" hidden>Copy ${label}</button><div data-copy-feedback></div><pre tabindex="0" aria-label="${label} example">${highlighted}</pre></details>`;
 }
 
 function anatomyPanel(regions) {
   if (!regions) return '';
   const rows = regions.map(([selector,note]) =>
     `<li><code>${e(selector)}</code> ${e(note)}</li>`).join('');
-  return `<details class="lab-code lab-anatomy"><summary>Anatomy</summary><ol>${rows}</ol></details>`;
+  return `<details class="lab-anatomy"><summary>Anatomy</summary><ol>${rows}</ol></details>`;
+}
+
+function controlsPanel(spec, controls) {
+  const width = spec.width ? `<label class="lab-range">
+    <span class="lab-range-label">Preview width <bdi class="lab-measure" dir="ltr" aria-hidden="true"></bdi></span>
+    <input type="range" data-width min="${spec.minWidth||160}" max="${spec.maxWidth||960}" value="${spec.width}">
+  </label>
+  <div class="lab-presets" role="group" aria-label="Width presets">${['Narrow','Medium','Wide'].map((name,i)=>
+    `<button type="button" data-preset="${i}" aria-pressed="false">${name}</button>`).join('')}</div>` : '';
+  const height = spec.height ? `<label class="lab-range">Preview height <input type="range" data-height min="160" max="650" value="${spec.height}"></label>` : '';
+  const groups = new Map();
+  for (const control of controls) {
+    const group = control.group || 'Layout settings';
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group).push(control);
+  }
+  const settings = [...groups].map(([group, fields]) => {
+    const selects = fields.map(({key,label,technical,values}) => `<label>
+      ${technical ? `<code>${e(label)}</code>` : e(label)}
+      <span class="lab-select">
+        <select${technical?' class="lab-technical"':''} data-choice="${e(key)}">${values.map((v,i)=>`<option value="${i}">${e(v.label)}</option>`).join('')}</select>
+        <svg viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="m2 5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      </span>
+    </label>`).join('');
+    return `<fieldset class="lab-group"><legend${fields.length === 1 ? ' class="visually-hidden"' : ''}>${e(group)}</legend><div class="lab-fields">${selects}</div></fieldset>`;
+  });
+  const reset = '<button type="button" data-reset>Reset</button>';
+  const finalGroup = settings.pop();
+  return `<div class="lab-controls" hidden>
+    ${width}${height}${settings.join('')}
+    ${finalGroup ? `<div class="lab-final-controls">${finalGroup}${reset}</div>` : reset}
+    <div class="lab-readout"></div>
+    <span class="visually-hidden" data-status role="status"></span>
+  </div>`;
 }
 
 function patternIndex(index) {
@@ -98,17 +132,15 @@ export function renderDemo(id) {
   // Keep highlight.js's token markup around static declarations when a value changes.
   const highlighted = highlightCode(spec.css,'css').replace(tokenPattern,(_,key)=>
     `<span data-slot="${key}">${e(values[key])}</span>`);
-  const range = spec.width ? `<div class="lab-size"><label>Preview width <input type="range" data-width min="${spec.minWidth||160}" max="${spec.maxWidth||960}" value="${spec.width}"></label><span class="lab-presets">${['Narrow','Medium','Wide'].map((n,i)=>`<button type="button" data-preset="${i}">${n}</button>`).join('')}</span></div>` : '';
-  const sizing = spec.height ? `<label>Preview height <input type="range" data-height min="160" max="650" value="${spec.height}"></label>` : '';
-  const interactive = Boolean(range || sizing || controls.length);
+  const interactive = Boolean(spec.width || spec.height || controls.length);
   const model = {controls,inspector:spec.inspector,htmlKeys:variants.keys,css:spec.css,substitute:spec.substitute||[],width:spec.width,height:spec.height,min:spec.minWidth||160,max:spec.maxWidth||960};
   const scrollLabel = spec.scroll ? ` tabindex="0" role="region" aria-label="${e(spec.title)} scrollable preview"` : '';
-  return `<figure class="layout-demo${spec.compact?' lab-compact':''}" data-demo="${id}" aria-label="${e(spec.title)}">
+  return `<figure class="layout-demo${spec.compact?' lab-compact':''}${spec.width?' lab-resizable':''}${spec.boundary?' lab-boundary':''}" data-demo="${id}" aria-label="${e(spec.title)}">
     <div class="lab-stage${spec.scroll && !spec.height ? ' lab-track' : ''}"${!spec.height ? scrollLabel : ''}><div class="lab-window${spec.height?' lab-height':''}"${spec.height ? scrollLabel : ''}>${host(id,html)}</div></div>
-    ${interactive?`<div class="lab-controls" hidden><div class="lab-tools">${range}${sizing}${controls.map(c=>`<label>${e(c.label)}<select data-choice="${c.key}">${c.values.map((v,i)=>`<option value="${i}">${e(v.label)}</option>`).join('')}</select></label>`).join('')}<button type="button" data-reset>Reset</button></div><div class="lab-readout" aria-live="off"></div><span class="visually-hidden" data-status role="status"></span></div>`:''}
-    ${spec.caption?`<figcaption>${e(spec.caption)}</figcaption>`:''}
-    ${spec.code?`<div class="lab-panels">${anatomyPanel(spec.anatomy)}${spec.code==='both'?codePanel('html',highlightCode(html,'html')):''}${codePanel('css',highlighted,spec.liveCode)}</div>`:''}
-    ${interactive?`<template class="lab-model">${e(JSON.stringify(model))}</template>${variants.templates}`:''}</figure>`;
+    ${interactive ? controlsPanel(spec,controls) : ''}
+    ${spec.code?`<div class="lab-panels">${anatomyPanel(spec.anatomy)}<div class="lab-source">${spec.code==='both'?codePanel('html',highlightCode(html,'html')):''}${codePanel('css',highlighted,spec.liveCode)}</div></div>`:''}
+    ${interactive?`<template class="lab-model">${e(JSON.stringify(model))}</template>${variants.templates}`:''}
+    ${spec.caption?`<figcaption>${e(spec.caption)}</figcaption>`:''}</figure>`;
 }
 
 export function enhanceArticle(html,entry,render = renderDemo) {
