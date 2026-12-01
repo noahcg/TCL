@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -116,4 +116,23 @@ test('Artwork failure leaves the article as a draft and never starts a build', a
   const saved = await saveDraft(root, { ...draft(), type: 'article' }, []);
   await assert.rejects(publishDraft(saved, { root, prepareArtwork: async () => { throw new Error('Artwork unavailable'); }, build: () => assert.fail('Must not build') }), /Artwork unavailable/);
   assert.equal(JSON.parse(await readFile(join(root, 'content/authored', saved.savedFile), 'utf8')).status, 'draft');
+});
+
+test('A file-authored article publishes without replacing its metadata or adding a Studio owner', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'tcl-authored-publish-'));
+  t.after(() => rm(root, { recursive:true, force:true }));
+  const folder = join(root,'content/authored');
+  const savedFile = 'article-authored-layout.json';
+  const file = join(folder,savedFile);
+  const original = { type:'article', slug:'authored-layout', title:'Authored layout', status:'draft',
+    format:'markdown', body:'A layout example.', tags:['css'], readingMinutes:7 };
+  await mkdir(folder,{recursive:true});
+  await writeFile(file,JSON.stringify(original));
+  const draft = { id:'/articles/authored-layout/', type:original.type, slug:original.slug, savedFile, authored:true };
+  await publishDraft(draft, { root, prepareArtwork:async record => assert.equal(record.title,original.title), build:async () => {
+    const { status, date, ...content } = JSON.parse(await readFile(file,'utf8'));
+    assert.equal(status,'published');
+    assert.match(date,/^\d{4}-\d{2}-\d{2}$/);
+    assert.deepEqual(content,Object.fromEntries(Object.entries(original).filter(([key])=>key!=='status')));
+  } });
 });

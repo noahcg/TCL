@@ -5,6 +5,9 @@ import { featuredArticle } from './article-media.mjs';
 import { cssInAction } from './css-in-action.mjs';
 import { seoMetadata, structuredData, topics, topicPath, topicEntries, entryTopics, relatedEntries } from './seo.mjs';
 
+import { enhanceArticle, hasLiveDemos, patternThumbnail, renderDemo, usesDemos } from './layout-demos/index.mjs';
+import { outlineGuide } from './visual-guides.mjs';
+
 export const site = 'The Cascade Lounge';
 const nav = [
   ['/articles/', 'Articles'], ['/quick-wins/', 'Quick Wins'],
@@ -82,7 +85,7 @@ function credit(entry) {
   return `<footer class="credit">${attribution ? `<p>${e(attribution)}</p>` : ''}${source ? `<p>Source <a href="${e(source)}">${e(new URL(source).hostname)}</a></p>` : ''}</footer>`;
 }
 
-export function page({ path, title, intro, body, siteUrl, robots, homepage = false, image, article, entry = article, items = [], breadcrumbs = [], analytics = false, gaMeasurementId = null }) {
+export function page({ path, title, intro, body, siteUrl, robots, homepage = false, image, article, entry = article, guideParent, guideView, items = [], breadcrumbs = [], analytics = false, gaMeasurementId = null }) {
   const seo = seoMetadata(path, title, intro, entry);
   const metadata = `${seo.title} · ${site}`;
   const description = seo.description;
@@ -90,6 +93,7 @@ export function page({ path, title, intro, body, siteUrl, robots, homepage = fal
   const imageUrl = siteUrl && image ? new URL(image.path, siteUrl).href : null;
   const interior = interiorVariant(path);
   const collection = ['/articles/', '/quick-wins/', '/resources/'].includes(path) ? ' collection-page' : '';
+  const guideClass = path === '/topics/responsive-layout/' ? ' responsive-layout-page' : '';
   const stageArt = interior && (interior === 'articles-index' ? 'articles' : interior === 'resources-index' ? 'resources' : interior.startsWith('quick') ? 'quick-win' : 'article');
   return `<!doctype html>
 <html lang="en" prefix="og: https://ogp.me/ns# article: https://ogp.me/ns/article#">
@@ -124,7 +128,7 @@ ${imageUrl ? `<meta property="og:image" content="${e(imageUrl)}">
 <meta name="twitter:image" content="${e(imageUrl)}">
 <meta name="twitter:image:alt" content="${e(image.alt)}">` : ''}
 ${siteUrl ? `<link rel="alternate" type="application/atom+xml" title="The Cascade Lounge — CSS Tutorials" href="${e(new URL('/feed.xml',siteUrl).href)}">` : ''}
-${!robots?.includes('noindex') ? structuredData({ path, title:seo.title, description, siteUrl, image, entry, items, breadcrumbs }) : ''}
+${!robots?.includes('noindex') ? structuredData({ path, title:seo.title, description, siteUrl, image, entry, guideParent, items, breadcrumbs }) : ''}
 ${homepage ? '<link rel="preload" as="image" href="/assets/tcl-homepage-background.webp" fetchpriority="high">' : ''}
 ${stageArt ? `<link rel="preload" as="image" href="/assets/tcl-${stageArt}-hero.webp" fetchpriority="high">` : ''}
 ${article && image ? `<link rel="preload" as="image" href="${e(image.path)}" fetchpriority="high">` : ''}
@@ -133,10 +137,13 @@ ${homepage ? '<link rel="stylesheet" href="/assets/home-background/home-backgrou
 ${homepage ? '<link rel="stylesheet" href="/assets/css-in-action.css"><link rel="stylesheet" href="/assets/article-demos.css">\n<script type="module" src="/assets/css-in-action.js"></script>' : ''}
 ${interior === 'quick-index' ? '<link rel="stylesheet" href="/assets/quick-wins.css">' : ''}
 ${interior === 'resources-index' ? '<link rel="stylesheet" href="/assets/resources.css">\n<script type="module" src="/assets/resources.js"></script>' : ''}
+${usesDemos(guideView || entry) ? '<link rel="stylesheet" href="/assets/layout-lab/lab.css">' : ''}
+${(guideView ? hasLiveDemos(guideView.demoIds) : usesDemos(entry)) ? '<link rel="stylesheet" href="/assets/layout-lab/windows.css"><script type="module" src="/assets/layout-lab/lab.js"></script>' : ''}
+${guideView ? '<link rel="stylesheet" href="/assets/visual-guide.css"><script type="module" src="/assets/visual-guide.js"></script>' : ''}
 <script type="module" src="/assets/site.js"></script>
 ${analytics || gaMeasurementId ? `<script type="module" src="/assets/analytics.js"${analytics ? ' data-vercel="true"' : ''}${gaMeasurementId ? ` data-ga-measurement-id="${e(gaMeasurementId)}"` : ''}></script>` : ''}
 </head>
-<body class="site-page ${homepage ? 'home-page' : interior ? `interior-page ${interior}${collection}` : 'utility-page'}">
+<body class="site-page ${homepage ? 'home-page' : interior ? `interior-page ${interior}${collection}${guideClass}` : 'utility-page'}">
 <a class="skip" href="#main-content">Skip to content</a>
 ${!homepage ? '<div class="page-art" aria-hidden="true"></div>' : ''}
 ${masthead(path)}
@@ -188,6 +195,11 @@ export function home(entries) {
 }
 
 const articleDisplay = {
+  'flexbox-real-world-layouts': {
+    category: 'CSS Layout',
+    deck: 'Learn how Flexbox aligns, sizes, and wraps items through 14 interactive layouts and reusable CSS.',
+    titlePhrase: 'Real-World Layouts',
+  },
   'container-query-units': {
     category: 'Layout',
     deck: 'Size typography and spacing relative to a component’s container.',
@@ -359,10 +371,12 @@ export function resourcesPage(entries) {
     </div>`;
 }
 
-function codeControls(html) {
+function codeControls(html, lab = false) {
   return highlightCodeBlocks(html).replace(/<pre\b[^>]*>[\s\S]*?<\/pre>/gi, block => {
     const pre = block.replace(/^<pre\b([^>]*)>/i, '<pre tabindex="0"$1>');
-    return `<div class="code-block"><div class="code-toolbar"><button type="button" class="copy" hidden>Copy code</button></div>${pre}</div>`;
+    const language = lab ? /\blanguage-([\w-]+)/i.exec(block.match(/<code\b[^>]*>/i)?.[0] || '')?.[1] : '';
+    const label = lab ? `<span class="code-language">${e(language && language !== 'plaintext' ? language.toUpperCase() : 'Code')}</span>` : '';
+    return `<div class="code-block${lab?' lab-article-source':''}"><div class="code-toolbar">${label}<button type="button" class="copy" hidden>Copy code</button></div>${pre}</div>`;
   });
 }
 
@@ -387,8 +401,8 @@ function outline(html) {
   return { html: updated, names };
 }
 
-function articleActions(entry) {
-  return `<div class="article-actions" data-article-url="${e(entry.path)}" hidden>
+function articleActions(entry, sharePath = entry.path) {
+  return `<div class="article-actions" data-article-url="${e(entry.path)}"${sharePath !== entry.path ? ` data-share-url="${e(sharePath)}"` : ''} hidden>
     <button type="button" data-article-action="bookmark" aria-label="Bookmark article" aria-pressed="false">${icon('bookmark')}</button>
     <button type="button" class="round-action" data-article-action="share" aria-label="Share article">${icon('share')}</button>
     <details class="article-more"><summary class="round-action" aria-label="More article actions">${icon('more')}</summary><div class="article-action-menu"><button type="button" data-article-action="copy">Copy link</button><button type="button" data-article-action="print">Print</button></div></details>
@@ -398,13 +412,15 @@ function articleActions(entry) {
 
 function articleHero(entry) {
   const display = articleDisplay[entry.slug] || {};
+  const title = e(entry.title);
+  const phrase = display.titlePhrase && e(display.titlePhrase);
   return `<header class="interior-article-lead${entry.image ? ' has-cover' : ''}">
     <nav class="article-breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="/articles/">Articles</a></li>${display.category ? `<li>${e(display.category)}</li>` : ''}<li aria-current="location">${e(entry.title)}</li></ol></nav>
     <div class="article-hero-grid">
       <div class="article-hero-copy">
-        <h1 id="article-title">${e(entry.title)}</h1>
+        <h1 id="article-title">${phrase ? title.replace(phrase, `<span class="article-title-phrase">${phrase}</span>`) : title}</h1>
         ${display.deck || entry.summary ? `<p class="interior-deck">${e(display.deck || entry.summary)}</p>` : ''}
-        <div class="article-hero-meta"><div class="entry-meta">${entry.author ? `<span>By ${e(entry.author)}</span>` : ''}${dateLabel(entry.date)}<span aria-hidden="true">·</span>${readingTime(entry)}${entry.updatedAt ? `<span>Updated ${dateLabel(new Date(entry.updatedAt).toISOString().slice(0, 10))}</span>` : ''}</div>${articleActions(entry)}</div>
+        <div class="article-hero-meta"><div class="entry-meta">${entry.author ? `<span>By ${e(entry.author)}</span>` : ''}${entry.status === 'draft' ? '<span>Draft preview</span>' : ''}${entry.difficulty ? `<span>${e(entry.difficulty)}</span>` : ''}${dateLabel(entry.date)}${entry.date ? '<span aria-hidden="true">·</span>' : ''}${readingTime(entry)}${entry.updatedAt ? `<span>Updated ${dateLabel(new Date(entry.updatedAt).toISOString().slice(0, 10))}</span>` : ''}</div>${entry.status === 'draft' ? '' : articleActions(entry)}</div>
       </div>
       ${entry.image ? `<img class="article-cover" src="${e(entry.image.path)}" width="${entry.image.width}" height="${entry.image.height}" alt="${e(entry.image.alt)}" fetchpriority="high">` : ''}
     </div>
@@ -424,6 +440,21 @@ function quickShowcase() {
     <div class="quick-idea"><h2 id="quick-idea">The idea</h2><p>Use CSS scroll snap to create a clean, aligned slideshow — no JavaScript required.</p></div>
     <div class="code-block showcase-code"><div class="code-toolbar"><span class="code-language">CSS</span><button class="copy code-copy-icon" type="button" aria-label="Copy code" hidden>${icon('copy')}</button></div><pre tabindex="0">${highlightCode('.container {\n  scroll-snap-type: x mandatory;\n  overflow-x: auto;\n  display: flex;\n  gap: 1rem;\n}')}</pre></div>
   </section>`;
+}
+
+function contentsNav(names) {
+  return `<nav class="contents" aria-label="On this page"><details open>
+        <summary id="contents-title"><span class="contents-heading">On this page</span><span class="contents-toggle" aria-hidden="true">${icon('arrow')}</span></summary>
+        <div class="contents-meta"><span>${names.length} sections</span><span class="contents-progress" aria-hidden="true">01 / ${String(names.length).padStart(2, '0')}</span></div>
+        <ul>${names.map(item => `<li${item.level === 3 ? ' class="contents-subheading"' : ''}><a href="#${e(encodeURIComponent(item.id))}"><span>${e(item.title)}</span></a></li>`).join('')}</ul>
+        <a class="contents-top" href="#article-title">Back to article ${icon('up', 'link-icon')}</a>
+      </details></nav>`;
+}
+
+function readingBody(html, entry, render = renderDemo) {
+  const source = codeControls(html, usesDemos(entry));
+  return enhanceArticle(source.replace(/<table\b[^>]*>[\s\S]*?<\/table>/gi,
+    table => `<div class="table-scroll" tabindex="0" role="region" aria-label="Article table">${table}</div>`), entry, render);
 }
 
 export function detail(entry, entries = []) {
@@ -450,23 +481,112 @@ export function detail(entry, entries = []) {
     <div class="interior-paper">
       ${showcase ? quickShowcase() : ''}
     <div class="shell article-layout${contents ? ' with-contents' : ''}">
-      ${contents ? `<nav class="contents" aria-label="On this page"><details open>
-        <summary id="contents-title"><span class="contents-heading">On this page</span><span class="contents-toggle" aria-hidden="true">${icon('arrow')}</span></summary>
-        <div class="contents-meta"><span>${names.length} sections</span><span class="contents-progress" aria-hidden="true">01 / ${String(names.length).padStart(2, '0')}</span></div>
-        <ul>${names.map(item => `<li><a href="#${e(encodeURIComponent(item.id))}"><span>${e(item.title)}</span></a></li>`).join('')}</ul>
-        <a class="contents-top" href="#article-title">Back to article ${icon('up', 'link-icon')}</a>
-      </details></nav>` : ''}
+      ${contents ? contentsNav(names) : ''}
       <div class="prose">
         ${entry.type === 'article' && display.lede ? `<div class="article-opening"><p>${e(display.lede)}</p></div>` : ''}
         ${entry.type === 'quick-win' ? `<p class="quick-published">Published ${dateLabel(entry.date)}</p>` : ''}
         ${entry.slug === 'text-margin-trim' && entry.type === 'article' ? `<aside class="editorial-correction" aria-label="CSS terminology correction"><strong>CSS terminology update</strong><p>The original article below uses the name <code>text-margin-trim</code>. The current CSS properties are <code>text-box-trim</code> and <code>text-box-edge</code>. Use the <a href="/quick-wins/trim-unwanted-spacing-from-text-edges/">current text-box-trim example</a> and <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/text-box-trim">MDN reference</a> for implementation.</p></aside>` : ''}
-        ${codeControls(html).replace(/<table\b[^>]*>[\s\S]*?<\/table>/gi, table => `<div class="table-scroll" tabindex="0" role="region" aria-label="Article table">${table}</div>`)}
+        ${readingBody(html, entry)}
         ${entry.url ? `<p><a class="text-link" href="${e(entry.url)}">Visit ${e(entry.title)} ${arrow}</a></p>` : ''}
         ${credit(entry)}
         ${relatedReading(entry, entries)}
       </div>
     </div></div>
   </article>`;
+}
+
+function guideBreadcrumbs(items, prefix) {
+  return `<nav class="guide-breadcrumbs" aria-label="Breadcrumb"><ol>${items.map((item,index) =>
+    index === items.length - 1 ? `<li aria-current="page">${e(item.title)}</li>`
+      : `<li><a href="${e(item.path === '/articles/' ? item.path : prefix + item.path)}">${e(item.title)}</a></li>`).join('')}</ol></nav>`;
+}
+
+function guideNavigation(sections, view, prefix) {
+  return `<div class="guide-bar"><nav class="guide-nav" aria-label="Visual guide sections"><ul>${sections.map(section => {
+    const current = view.path === section.path ? 'page' : view.sectionPath === section.path ? 'location' : null;
+    return `<li><a href="${e(prefix + section.path)}"${current ? ` aria-current="${current}"` : ''}>${e(section.label)}</a></li>`;
+  }).join('')}</ul></nav><p class="guide-scroll-hint">Scroll for more sections</p></div>`;
+}
+
+function guidePatternIndex(view, prefix) {
+  return `<p>${e(view.summary)}</p>${view.categories.map(category =>
+    `<h3>${e(category.title)}</h3><ul class="lab-index guide-pattern-list" role="list">${category.patterns.map(pattern =>
+      `<li><a href="${e(prefix + pattern.path)}">${patternThumbnail(pattern.demo)}<span class="guide-pattern-name">${e(pattern.title)}</span><span class="guide-pattern-description">${e(pattern.summary)}</span></a></li>`).join('')}</ul>`).join('')}`;
+}
+
+function guideReading(entry, view, prefix) {
+  let html = view.html;
+  let excerpt = '';
+  if (view.categories) {
+    html = html.replace(`<p>::demo[${view.indexDemo}]</p>`, () => guidePatternIndex(view,prefix));
+  }
+  if (view.demo) {
+    html = html.replace(/^<h[2-6]\b[^>]*>[\s\S]*?<\/h[2-6]>/, '')
+      .replace(/^\s*(<p>[\s\S]*?<\/p>)/, (_, paragraph) => { excerpt = paragraph; return ''; })
+      .replace(`<p>::demo[${view.demo}]</p>`, marker => `<h2>Interactive example</h2>${marker}<h2>Layout and responsive behavior</h2>`)
+      .replace('<p><strong>Common mistake:</strong>', '<h2>What to watch for</h2><p><strong>Common mistake:</strong>');
+    if (view.accessibility) html += `<h2>Accessibility</h2><p>${e(view.accessibility)}</p>`;
+  }
+  const content = outlineGuide(html.replace(/href="#([^"]+)"/g, (link, id) => {
+    const target = entry.guide.anchors.get(id);
+    return target && target.path !== view.path ? `href="${e(prefix + target.path + '#' + encodeURIComponent(id))}"` : link;
+  }));
+  return { ...content, excerpt };
+}
+
+function guideDetail(entry, entries, view, breadcrumbs, prefix) {
+  const home = view.path === entry.path;
+  const { html, names, excerpt } = guideReading(entry,view,prefix);
+  const contents = names.length > 2;
+  const legacy = home ? [...entry.guide.anchors].filter(([,target]) => target.path !== entry.path) : [];
+  const related = view.related?.length ? `<aside class="related-reading" aria-labelledby="guide-related-title"><h2 id="guide-related-title">Related patterns</h2><ul>${view.related.map(pattern =>
+    `<li><a href="${e(prefix + pattern.path)}">${e(pattern.title)}</a></li>`).join('')}</ul></aside>` : '';
+  const parent = view.sectionPath && entry.guide.sections.find(section => section.path === view.sectionPath);
+  return `<article class="detail visual-guide">
+    ${home ? articleHero(entry) : `<header class="guide-lead"${view.demo ? ` id="${e(view.anchor)}"` : ''}>
+      ${guideBreadcrumbs(breadcrumbs,prefix)}
+      <h1 id="article-title">${e(view.demo ? view.title : view.label)}</h1>
+      ${view.categories ? '' : excerpt || `<p>${e(view.summary)}</p>`}
+      <div class="guide-meta">${entry.status === 'draft' ? '<span>Draft preview</span>' : ''}${entry.author ? `<span>By ${e(entry.author)}</span>` : ''}${dateLabel(entry.date)}${entry.updatedAt ? `<span>Updated ${dateLabel(new Date(entry.updatedAt).toISOString().slice(0, 10))}</span>` : ''}</div>
+      ${entry.status === 'draft' ? '' : articleActions(entry,view.path)}
+    </header>`}
+    <div class="interior-paper">
+      ${guideNavigation(entry.guide.sections,view,prefix)}
+      ${legacy.length ? `<div class="guide-legacy">${legacy.map(([id,target]) =>
+        `<a id="${e(id)}" href="${e(prefix + target.path + '#' + encodeURIComponent(id))}">Continue to ${e(target.label)}</a>`).join('')}</div>` : ''}
+      <div class="shell article-layout${contents ? ' with-contents' : ''}">
+        ${contents ? contentsNav(names) : ''}
+        <div class="prose">
+          ${readingBody(html,view)}
+          ${parent ? `<p><a href="${e(prefix + parent.path)}">Back to ${e(parent.label)}</a></p>` : ''}
+          ${related}
+          ${home ? credit(entry) + relatedReading(entry,entries) : ''}
+        </div>
+      </div>
+    </div>
+  </article>`;
+}
+
+export function detailRoutes(entry, entries = [], { prefix = '', path = null } = {}) {
+  const collection = { article:'CSS Articles', 'quick-win':'CSS Quick Wins', resource:'CSS Resources' }[entry.type];
+  const base = [{ title:collection,path:`/${entry.path.split('/')[1]}/` },{ title:entry.title,path:entry.path }];
+  if (!entry.guide) {
+    return path && path !== entry.path ? [] : [{ path:entry.path, title:entry.title, intro:entry.summary,
+      body:detail(entry,entries), entry, article:entry.type === 'article' ? entry : null, image:entry.image, breadcrumbs:base }];
+  }
+  return entry.guide.pages.filter(view => !path || view.path === path).map(view => {
+    const home = view.path === entry.path;
+    const breadcrumbs = [...base];
+    if (view.sectionPath) {
+      const parent = entry.guide.sections.find(section => section.path === view.sectionPath);
+      breadcrumbs.push({ title:parent.label, path:parent.path });
+    }
+    if (!home) breadcrumbs.push({ title:view.label || view.title, path:view.path });
+    return { path:view.path, title:home ? entry.title : view.seoTitle || view.title,
+      intro:home ? entry.summary : view.summary, body:guideDetail(entry,entries,view,breadcrumbs,prefix),
+      entry:home ? entry : null, article:home ? entry : null, guideParent:home ? null : entry, guideView:view,
+      breadcrumbs, image:entry.image, items:view.categories?.flatMap(category => category.patterns) };
+  });
 }
 
 export function searchPage() {

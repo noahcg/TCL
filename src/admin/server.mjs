@@ -1,5 +1,6 @@
 import { cssInAction } from '../build/css-in-action.mjs';
-import { page } from '../build/pages.mjs';
+import { formattingPreview, labAsset } from '../build/layout-demos/index.mjs';
+import { detailRoutes, page } from '../build/pages.mjs';
 import { readFeature, validateFeature, featureDashboard, articleDemoProposals, demoArticles, selection, demonstratedDemos } from '../build/homepage-feature.mjs';
 import { atomicWrite } from './store.mjs';
 import { execFile } from 'node:child_process';
@@ -9,6 +10,7 @@ import { readFile } from 'node:fs/promises';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { extname, join, resolve, sep } from 'node:path';
 import { checkedRecord, loadContent } from '../build/content.mjs';
+import { imageIsCurrent, readMediaCatalog, validateArticleImage } from '../build/article-media.mjs';
 import { researchSources, scanWeb, generateDraft } from './ai.mjs';
 import { draftRecord, readState, persistState, saveDraft } from './store.mjs';
 import { releaseSummary } from './live.mjs';
@@ -21,6 +23,10 @@ const security = {
 const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json',
   '.woff2': 'font/woff2', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
 const idPattern = /^[a-f0-9-]{36}$/;
+const authoredEntry = entry => ['article', 'quick-win'].includes(entry.type) && entry.adminDraftId == null
+  && entry.authoredFile === `${entry.type}-${entry.slug}.json`;
+const publicationDraft = entry => ({ id:entry.path, type:entry.type, slug:entry.slug, savedFile:entry.authoredFile,
+  publishedAt:entry.status === 'published' ? entry.date || entry.updatedAt || true : null, authored:true });
 
 async function readJson(request) {
   let body = '';
@@ -78,8 +84,12 @@ export async function createAdminServer({ root = process.cwd(), apiKey = process
       if (request.method === 'GET' && url.pathname === '/admin/api/state') {
         try {
           const inventory = await inventoryLoader();
-          return send(200, { ...state, releases: state.releases.map(releaseSummary), livePublishing: Boolean(livePreparer && liveSubmitter), job, sources: researchSources, configured: Boolean(apiKey), model,
-            inventory: inventory.map(({ title, type, path, status }) => ({ title, type, path, status })) });
+          return send(200, { ...state, releases: state.releases.map(releaseSummary), localPublishing: Boolean(publisher),
+            livePublishing: Boolean(livePreparer && liveSubmitter), job, sources: researchSources, configured: Boolean(apiKey), model,
+            inventory: inventory.map(entry => {
+              const { title, type, path, status, date } = entry;
+              return { title, type, path, status, date, authored:authoredEntry(entry) };
+            }) });
         } catch { return send(500, { error: 'Could not load content. Check the studio terminal.' }); }
       }
       if (request.method === 'GET' && url.pathname === '/admin/api/homepage-feature') {
@@ -135,9 +145,18 @@ export async function createAdminServer({ root = process.cwd(), apiKey = process
           });
           return send(202, { accepted: true });
         }
-        if (!idPattern.test(body.id || '')) throw new Error('Choose a valid idea or draft.');
+        if (url.pathname === '/admin/api/publish-authored') {
+          const entry = (await inventoryLoader()).find(item => item.path === body.id && item.status === 'draft' && authoredEntry(item));
+          if (!entry) throw new Error('Choose a saved authored draft.');
+          if (!publisher) throw new Error('Local publishing is unavailable. Restart Editorial Studio.');
+          const draft = publicationDraft(entry);
+          runJob('publish', async () => { await publisher(draft, { root, apiKey }); return draft; });
+          return send(202, { accepted: true });
+        }
         if (url.pathname === '/admin/api/prepare-live') {
-          const draft = findDraft(body.id);
+          const entry = !idPattern.test(body.id || '') && (await inventoryLoader()).find(item =>
+            item.path === body.id && item.status === 'published' && authoredEntry(item));
+          const draft = entry ? publicationDraft(entry) : findDraft(body.id);
           if (!draft?.publishedAt) throw new Error('Add the draft to your local site before preparing a live publication.');
           if (!livePreparer) throw new Error('Live publishing is unavailable. Restart the studio with npm run admin.');
           runJob('prepare-live', async () => {
@@ -147,6 +166,7 @@ export async function createAdminServer({ root = process.cwd(), apiKey = process
           });
           return send(202, { accepted: true });
         }
+        if (!idPattern.test(body.id || '')) throw new Error('Choose a valid idea or draft.');
         if (url.pathname === '/admin/api/deploy-live') {
           const release = state.releases.find(release => release.id === body.id);
           if (!release || body.approved !== true) throw new Error('Review and explicitly approve this release before publishing live.');
@@ -194,7 +214,7 @@ export async function createAdminServer({ root = process.cwd(), apiKey = process
           edited.tags = body.tags;
         }
         const record = draftRecord(edited);
-        if (url.pathname === '/admin/api/preview') return send(200, { html: checkedRecord(record).html });
+        if (url.pathname === '/admin/api/preview') return send(200, { html: formattingPreview(checkedRecord(record)) });
         if (!['/admin/api/save', '/admin/api/publish'].includes(url.pathname)) return send(404, { error: 'Unknown action.' });
         const saved = await saveDraft(root, edited, await inventoryLoader());
         Object.assign(previous, saved);
@@ -216,6 +236,34 @@ export async function createAdminServer({ root = process.cwd(), apiKey = process
       if (url.pathname === '/admin') {
         response.writeHead(308, { ...security, Location: '/admin/' }).end();
         return;
+      }
+      const prefix = '/admin/draft-preview';
+      const draftPath = /^\/admin\/draft-preview(\/(?:articles|quick-wins)\/[a-z0-9-]+\/)(cover\.jpg|(?:[a-z0-9-]+\/){1,2})?$/.exec(url.pathname);
+      if (draftPath) {
+        const entries = await inventoryLoader();
+        const draft = entries.find(item => item.status === 'draft' && item.path === draftPath[1]);
+        if (!draft) return send(404, 'Draft not found.', 'text/plain');
+        const cover = draftPath[2] === 'cover.jpg';
+        const path = draft.path + (cover ? '' : draftPath[2] || '');
+        if (path !== draft.path && !draft.guide?.pages.some(view => view.path === path)) return send(404, 'Guide page not found.', 'text/plain');
+        let image;
+        if (draft.type === 'article' && path === draft.path) {
+          const { images } = await readMediaCatalog();
+          const candidate = images[draft.slug];
+          if (imageIsCurrent(draft, candidate)) image = await validateArticleImage(draft, candidate);
+        }
+        if (cover) {
+          return image
+            ? send(200, await readFile(image.source), mime['.jpg'])
+            : send(404, 'Draft cover not found.', 'text/plain');
+        }
+        const entry = image ? { ...draft, image: { ...image, path: prefix + draft.path + 'cover.jpg' } } : draft;
+        const [route] = detailRoutes(entry,entries.filter(item=>item.status==='published'),{ prefix, path });
+        return send(200, page({ ...route, robots:'noindex, nofollow' }), mime['.html']);
+      }
+      if (url.pathname.startsWith('/assets/layout-lab/')) {
+        const asset = await labAsset(url.pathname.slice('/assets/layout-lab/'.length));
+        return asset === null ? send(404, 'Not found.', 'text/plain') : send(200,asset,mime[extname(url.pathname)]);
       }
       const preview = /^\/admin\/demo-preview\/([a-z0-9-]+)\/$/.exec(url.pathname);
       if (preview) {

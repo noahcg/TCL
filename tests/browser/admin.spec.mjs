@@ -7,9 +7,11 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
 import { createAdminServer } from '../../src/admin/server.mjs';
+import { demoArticles, readFeature } from '../../src/build/homepage-feature.mjs';
 
 const testStudio = test.extend({
-  studio: async ({}, use) => {
+  authoredFlow: [false, { option: true }],
+  studio: async ({ authoredFlow }, use) => {
     const root = await mkdtemp(join(tmpdir(), 'tcl-board-'));
     const draft = { id: randomUUID(), ideaId: randomUUID(), type: 'quick-win', slug: 'a-draft-css-tip',
       title: 'A draft CSS tip', summary: 'A useful draft.', body: '```css\np { color: green; }\n```',
@@ -19,6 +21,12 @@ const testStudio = test.extend({
       title: 'Published article', publishedAt: '2026-01-01T12:00:00.000Z' };
     const quickWin = { ...draft, id: randomUUID(), slug: 'published-css-tip', title: 'Published CSS tip',
       publishedAt: '2026-01-02T12:00:00.000Z' };
+    const submittedRelease = { id: randomUUID(), draftId: article.id, status: 'submitted',
+      title: article.title, type: article.type, slug: article.slug, commit: 'a'.repeat(40),
+      createdAt: article.publishedAt, submittedAt: article.publishedAt, checks: 'Passed',
+      config: { repository: 'test/lounge', branch: 'main' }, files: [], diff: '', pushed: [] };
+    const readyRelease = { ...submittedRelease, id: randomUUID(), draftId: quickWin.id, status: 'ready',
+      title: quickWin.title, type: quickWin.type, slug: quickWin.slug, submittedAt: null };
     await mkdir(join(root, '.tcl-admin'));
     await mkdir(join(root, 'content'));
     const homepageConfig = { ...JSON.parse(await readFile('content/homepage-feature.json','utf8')), mode:'monthly', startMonth:'2026-11', pinned:'container-queries', queue:['container-queries','fluid-type','aspect-ratio'], schedule:{}, usedDemos:['container-queries'], usedArticles:['container-query-units'] };
@@ -26,24 +34,57 @@ const testStudio = test.extend({
     await writeFile(join(root, 'content/homepage-feature.json'), JSON.stringify(homepageConfig));
     await symlink(join(process.cwd(), 'dist'), join(root, 'dist'));
     await writeFile(join(root, '.tcl-admin/state.json'), JSON.stringify({ version: 1, scans: [],
-      drafts: [draft, article, quickWin], releases: [{ id: randomUUID(), draftId: article.id, status: 'submitted',
-        title: article.title, type: article.type, slug: article.slug, commit: 'a'.repeat(40),
-        createdAt: article.publishedAt, submittedAt: article.publishedAt, checks: 'Passed',
-        config: { repository: 'test/lounge', branch: 'main' }, files: [], diff: '', pushed: [] }] }));
+      drafts: [draft, article, quickWin], releases: [submittedRelease, readyRelease] }));
     let failPublication = false;
-    const server = await createAdminServer({ root, homepageBuilder: async () => {}, apiKey: 'test-only', inventoryLoader: () => loadContent(),
-      publisher: async () => { if (failPublication) throw new Error('Publication failed for this test.'); },
-      livePreparer: async () => {}, liveSubmitter: async () => {} });
+    const authored = { title:'Authored layout guide', type:'article', slug:'authored-layout-guide',
+      authoredFile:'article-authored-layout-guide.json', path:'/articles/authored-layout-guide/', status:'draft' };
+    const inventory = (await loadContent()).map(item => ({ ...item, authoredFile:undefined }));
+    const server = await createAdminServer({ root, homepageBuilder: async () => {}, apiKey: 'test-only',
+      inventoryLoader: async () => authoredFlow ? [...inventory, authored] : inventory,
+      publisher: async draft => {
+        if (failPublication) throw new Error('Publication failed for this test.');
+        if (draft.authored) {
+          expect(draft.savedFile).toBe(authored.authoredFile);
+          authored.status = 'published';
+          authored.date = '2026-12-01';
+        }
+      },
+      livePreparer: async draft => {
+        expect(draft.id).toBe(authored.path);
+        return { ...readyRelease, id:randomUUID(), draftId:draft.id, title:authored.title, slug:authored.slug, type:authored.type };
+      }, liveSubmitter: async release => {
+        release.status = 'submitted';
+        release.submittedAt = release.createdAt;
+      } });
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');
     try {
-      await use({ url: `http://127.0.0.1:${server.address().port}/admin/`, failPublication: () => { failPublication = true; } });
+      await use({ url: `http://127.0.0.1:${server.address().port}/admin/`, releaseId: readyRelease.id, failPublication: () => { failPublication = true; } });
     } finally {
       await server.waitForIdle();
       await new Promise(resolve => server.close(resolve));
       await rm(root, { recursive: true, force: true });
     }
   },
+});
+
+testStudio.describe('file-authored publication', () => {
+  testStudio.use({ authoredFlow:true });
+  testStudio('adds the saved article and opens the live approval dialog', async ({ page, studio }) => {
+    await page.goto(studio.url);
+    await page.getByRole('button', { name: 'Drafts 2', exact:true }).click();
+    const card = page.locator('.draft-card').filter({ hasText:'Authored layout guide' });
+    await expect(card.getByRole('link',{ name:'Preview draft' })).toHaveAttribute('href','/admin/draft-preview/articles/authored-layout-guide/');
+    await card.getByRole('button',{ name:'Add to local site' }).press('Enter');
+    await expect(page.getByRole('button',{ name:'Published 3', exact:true })).toHaveAttribute('aria-pressed','true');
+    await expect(card.getByRole('link',{ name:'View local preview' })).toHaveAttribute('href','/articles/authored-layout-guide/');
+    await card.getByRole('button',{ name:'Review live publication' }).click();
+    const review = page.getByRole('dialog',{name:'Review live publication'});
+    await expect(review).toContainText('Authored layout guide');
+    await expect(review.getByRole('button',{name:'Approve & publish live'})).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await expect(review).toBeHidden();
+  });
 });
 
 testStudio('published content leaves Drafts, has its own counts and filters, and stays separated after reload', async ({ page, studio }) => {
@@ -105,6 +146,190 @@ testStudio('a failed publication stays in Drafts and does not inflate Published'
   await expect(page.locator('#board h3')).toHaveText(['A draft CSS tip']);
 });
 
+testStudio('live review preserves approval and recovers from a retryable request failure', async ({ page, studio }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  const requests = [];
+  let finishFirstRequest;
+  let finishRetry;
+  const firstResponse = new Promise(resolve => { finishFirstRequest = resolve; });
+  const retryResponse = new Promise(resolve => { finishRetry = resolve; });
+  await page.route('**/admin/api/deploy-live', async route => {
+    requests.push(route.request().postDataJSON());
+    if (requests.length === 1) {
+      await firstResponse;
+      await route.fulfill({ status: 500, json: { error: 'The publication request could not start.' } });
+    } else {
+      await retryResponse;
+      await route.continue();
+    }
+  });
+
+  try {
+    await page.goto(studio.url);
+    await page.getByRole('button', { name: 'Published 2', exact: true }).click();
+    await page.getByRole('button', { name: 'Review live publication', exact: true }).press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Review live publication' });
+    const approval = dialog.getByRole('checkbox');
+    const action = page.locator('#approve-live');
+    const status = dialog.getByRole('status');
+    await expect(action).toBeDisabled();
+    await approval.press('Space');
+    await action.press('Enter');
+    await expect.poll(() => requests.length).toBe(1);
+    await expect(action).toBeDisabled();
+    await expect(status).toBeFocused();
+    await page.keyboard.press('Enter');
+    await action.dispatchEvent('click');
+    finishFirstRequest();
+
+    await expect(status).toHaveText('The publication request could not start.');
+    await expect(approval).toBeChecked();
+    const retry = dialog.getByRole('button', { name: 'Retry publication' });
+    await expect(retry).toBeEnabled();
+    await expect(retry).toBeFocused();
+    expect(requests).toHaveLength(1);
+
+    await page.keyboard.press('Enter');
+    await expect.poll(() => requests.length).toBe(2);
+    await expect(retry).toBeDisabled();
+    await expect(status).toBeFocused();
+    await retry.dispatchEvent('click');
+    finishRetry();
+    await expect(status).toContainText('Sent for production deployment.');
+    await expect(action).toBeHidden();
+    expect(requests).toEqual(Array.from({ length: 2 }, () => ({ id: studio.releaseId, approved: true })));
+  } finally {
+    finishFirstRequest();
+    finishRetry();
+  }
+});
+
+testStudio('live review withholds retry when an accepted request loses its response', async ({ page, studio }) => {
+  let requests = 0;
+  await page.route('**/admin/api/deploy-live', async route => {
+    requests++;
+    const response = await route.fetch();
+    expect(response.status()).toBe(202);
+    await route.abort('failed');
+  });
+  await page.goto(studio.url);
+  await page.getByRole('button', { name: 'Published 2', exact: true }).click();
+  const opener = page.getByRole('button', { name: 'Review live publication', exact: true });
+  await opener.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Review live publication' });
+  const approval = dialog.getByRole('checkbox');
+  const status = dialog.getByRole('status');
+  const action = dialog.getByRole('button', { name: 'Approve & publish live', exact: true });
+  await approval.press('Space');
+  await action.press('Enter');
+  await expect(status).toContainText('Could not confirm whether publication was accepted.');
+  await expect(status).toBeFocused();
+  await expect(approval).toBeChecked();
+  await expect(action).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await opener.press('Enter');
+  await approval.press('Space');
+  await expect(action).toBeDisabled();
+  expect(requests).toBe(1);
+});
+
+testStudio('Escape and the close button protect unsaved draft edits', async ({ page, studio }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto(studio.url);
+  await page.getByRole('button', { name: 'Drafts 1', exact: true }).click();
+  const opener = page.getByRole('button', { name: 'Review & edit', exact: true });
+  const editor = page.locator('#editor');
+  const close = page.getByRole('button', { name: 'Close draft editor' });
+  const confirmation = page.getByRole('dialog', { name: 'Discard unsaved changes?' });
+  const keep = confirmation.getByRole('button', { name: 'Keep editing' });
+  const discard = confirmation.getByRole('button', { name: 'Discard changes' });
+  const title = page.locator('#draft-title');
+  const body = page.locator('#draft-body');
+  const difficulty = page.getByLabel('Difficulty');
+
+  await opener.press('Enter');
+  await title.fill('An edited CSS tip');
+  await body.fill('Edited Markdown.');
+  await difficulty.selectOption('advanced');
+  await body.press('Escape');
+  await expect(confirmation).toBeVisible();
+  await expect(keep).toBeFocused();
+  const audit = await new AxeBuilder({ page }).include('#discard-draft')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(audit.violations).toEqual([]);
+  expect(await confirmation.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.keyboard.press('Enter');
+  await expect(confirmation).toBeHidden();
+  await expect(body).toBeFocused();
+  await expect(title).toHaveValue('An edited CSS tip');
+  await expect(body).toHaveValue('Edited Markdown.');
+  await expect(difficulty).toHaveValue('advanced');
+
+  await page.mouse.click(3, 3);
+  await expect(editor).toBeVisible();
+  await expect(confirmation).toBeHidden();
+
+  await close.press('Enter');
+  await expect(keep).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(confirmation).toBeHidden();
+  await expect(close).toBeFocused();
+  await expect(body).toHaveValue('Edited Markdown.');
+
+  await close.click();
+  await expect(keep).toBeFocused();
+  await discard.press('Enter');
+  await expect(editor).toBeHidden();
+  await expect(confirmation).toBeHidden();
+  await expect(opener).toBeFocused();
+  await opener.press('Enter');
+  await expect(title).toHaveValue('A draft CSS tip');
+  await expect(body).toHaveValue('```css\np { color: green; }\n```');
+  await expect(difficulty).toHaveValue('beginner');
+  await page.keyboard.press('Escape');
+  await expect(editor).toBeHidden();
+  await expect(confirmation).toBeHidden();
+  await expect(opener).toBeFocused();
+});
+
+testStudio('a draft closes cleanly after reverting or saving edits', async ({ page, studio }) => {
+  await page.goto(studio.url);
+  await page.getByRole('button', { name: 'Drafts 1', exact: true }).click();
+  const opener = page.getByRole('button', { name: 'Review & edit', exact: true });
+  const editor = page.locator('#editor');
+  const close = page.getByRole('button', { name: 'Close draft editor' });
+  const title = page.locator('#draft-title');
+
+  await opener.press('Enter');
+  await title.fill('Temporary title');
+  await expect(page.locator('#editor-status')).toContainText('Unsaved edits');
+  await title.fill('A draft CSS tip');
+  await expect(page.locator('#editor-status')).toContainText('Review the code');
+  await close.press('Enter');
+  await expect(editor).toBeHidden();
+  await expect(opener).toBeFocused();
+
+  await opener.press('Enter');
+  await title.fill('A saved CSS tip');
+  const save = page.getByRole('button', { name: 'Save draft to content' });
+  await page.route('**/admin/api/save', route => route.fulfill({ status: 500, json: { error: 'Could not save the draft.' } }));
+  await save.press('Enter');
+  await expect(page.locator('#editor-status')).toHaveText('Could not save the draft.');
+  await close.press('Enter');
+  await expect(page.getByRole('button', { name: 'Keep editing' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(title).toHaveValue('A saved CSS tip');
+  await page.unroute('**/admin/api/save');
+  await save.press('Enter');
+  await expect(page.locator('#editor-status')).toContainText('Saved to content/authored/');
+  await expect(close).toBeEnabled();
+  await close.press('Enter');
+  await expect(editor).toBeHidden();
+  await expect(opener).toBeFocused();
+  await opener.press('Enter');
+  await expect(title).toHaveValue('A saved CSS tip');
+});
+
 
 testStudio('homepage dashboard edits, pins and persists the curated rotation', async ({ page, studio }) => {
   await page.goto(studio.url);
@@ -132,7 +357,8 @@ testStudio('homepage dashboard edits, pins and persists the curated rotation', a
 testStudio('homepage notebook covers the article collection, filters and reflows accessibly', async ({ page, studio }, testInfo) => {
   await page.goto(studio.url);
   const panel = page.locator('.homepage-panel');
-  await expect(page.locator('#homepage-ready-count')).toContainText('18 working demos');
+  const { features } = await readFeature();
+  await expect(page.locator('#homepage-ready-count')).toHaveText(`${Object.keys(features).length} working demos available`);
   await expect(page.locator('#homepage-form')).toBeHidden();
   await page.evaluate(() => document.fonts.ready);
   await panel.screenshot({ path: testInfo.outputPath('homepage-overview.png') });
@@ -190,8 +416,10 @@ testStudio('month-by-month scheduling fills unused articles once and persists cl
   await expect(page.locator('[data-home-month]')).toHaveCount(18);
   await page.getByRole('button', { name: 'Fill unused articles', exact: true }).click();
   const selected = await page.locator('[data-home-month]').evaluateAll(fields => fields.map(field=>field.value).filter(Boolean));
-  expect(selected.length).toBe(15);
-  expect(new Set(selected).size).toBe(15);
+  const unusedArticles = new Set(Object.values(demoArticles));
+  unusedArticles.delete('container-query-units');
+  expect(selected).toHaveLength(Math.min(17,unusedArticles.size));
+  expect(new Set(selected.map(id=>demoArticles[id])).size).toBe(selected.length);
   await panel.screenshot({path:testInfo.outputPath('article-schedule.png')});
   expect(selected).not.toContain('container-queries');
   expect(selected).not.toContain('fluid-type');
@@ -205,7 +433,10 @@ testStudio('month-by-month scheduling fills unused articles once and persists cl
 testStudio('article previews open the executable demo without changing the saved selection', async ({ page, studio }) => {
   await page.goto(studio.url);
   const panel = page.locator('.homepage-panel');
-  await expect(page.locator('#homepage-quick-demo')).toHaveValue('container-queries');
+  const selection = page.locator('#homepage-quick-demo');
+  await expect(selection).toBeEnabled();
+  const original = await selection.inputValue();
+  expect(original).toBeTruthy();
   await panel.getByRole('button', { name: /Article demos/ }).click();
   await page.locator('.homepage-proposal summary').first().click();
   const opened = page.waitForEvent('popup');
@@ -216,7 +447,7 @@ testStudio('article previews open the executable demo without changing the saved
   await expect(preview.getByRole('link',{name:'Read the full breakdown'})).toHaveAttribute('href','/articles/scroll-state/');
   await preview.close();
   await page.reload();
-  await expect(page.locator('#homepage-quick-demo')).toHaveValue('container-queries');
+  await expect(selection).toHaveValue(original);
 });
 
 testStudio('dense research history groups unique sources and contains every expanded link', async ({ page, studio }, testInfo) => {

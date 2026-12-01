@@ -123,8 +123,17 @@ test('New remote commits block the prepared publication without replacing remote
   assert.equal(await remoteHead(f.root, f.configuration.remotes[1]), changed);
 });
 
-test('An article release includes only its own image and catalog entry', async t => {
+test('An authored guide release includes only its image and catalog entry and requires the guide routes', async t => {
   const f = await fixture(t, 'article');
+  delete f.record.adminDraftId;
+  f.record.body += '\n\n<h2 id="layout-examples">Layout examples</h2>\n\nA layout example.';
+  f.record.visualGuide = { sections:[
+    { slug:'', label:'Fundamentals' },
+    { slug:'examples', label:'Examples', anchor:'layout-examples', title:'Layout Examples', summary:'A collection of useful layout examples.' },
+  ] };
+  f.draft.authored = true;
+  f.draft.id = `/articles/${f.draft.slug}/`;
+  await writeFile(join(f.root,'content/authored',f.draft.savedFile),JSON.stringify(f.record));
   const bytes = await sharp({ create: { width: 1200, height: 630, channels: 3, background: '#203b2d' } }).jpeg().toBuffer();
   const checksum = digest(bytes);
   const path = `/assets/articles/${f.draft.slug}-${checksum.slice(0, 16)}.jpg`;
@@ -134,10 +143,15 @@ test('An article release includes only its own image and catalog entry', async t
   await writeFile(join(f.root, `src${path}`), bytes);
   const catalog = { version: 1, images: { [f.draft.slug]: image, 'another-pending-article': { title: 'Do not publish this yet' } } };
   await writeFile(join(f.root, 'content/media/article-images.json'), JSON.stringify(catalog, null, 2) + '\n');
+  await assert.rejects(prepareLiveRelease(f.draft, { root:f.root, configuration:f.configuration, verify:async () => {} }),
+    /did not build all Visual Guide pages/);
   const release = await prepareLiveRelease(f.draft, { root: f.root, configuration: f.configuration, verify: async checkout => {
     const prepared = JSON.parse(await readFile(join(checkout, 'content/media/article-images.json'), 'utf8'));
     assert.deepEqual(Object.keys(prepared.images), [f.draft.slug]);
     assert.equal(digest(await readFile(join(checkout, `src${path}`))), checksum);
+    const route = join(checkout,'dist',f.draft.id,'examples');
+    await mkdir(route,{recursive:true});
+    await writeFile(join(route,'index.html'),'<h1>Examples</h1>');
   } });
   assert.equal(release.files.length, 3);
   await submitLiveRelease(release, { root: f.root });

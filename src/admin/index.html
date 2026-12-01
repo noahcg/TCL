@@ -85,11 +85,19 @@
       <div class="editor-actions"><button class="secondary" id="save-draft" type="submit">Save draft to content</button><button class="primary" id="publish-draft" type="button" disabled>Add to local site</button><button class="primary" id="editor-live" type="button" hidden>Review live publication</button></div>
     </form>
   </dialog>
+  <dialog id="discard-draft" aria-labelledby="discard-draft-heading" aria-describedby="discard-draft-description">
+    <h2 id="discard-draft-heading">Discard unsaved changes?</h2>
+    <p id="discard-draft-description">Changes since your last save will be lost.</p>
+    <div class="editor-actions">
+      <button type="button" id="keep-editing" class="primary" autofocus>Keep editing</button>
+      <button type="button" id="confirm-discard" class="secondary">Discard changes</button>
+    </div>
+  </dialog>
   <dialog id="live-review" aria-labelledby="live-heading">
     <div class="editor-header"><div><p class="eyebrow">READY FOR YOUR READERS</p><h2 id="live-heading">Review live publication</h2></div><button type="button" id="close-live" class="icon-button" aria-label="Close live publication review">×</button></div>
     <p class="live-intro">This sends the checked release to your production Git branch. Vercel then builds and deploys the update.</p>
     <div id="live-summary"></div>
-    <p id="live-status" class="editor-status" role="status"></p>
+    <p id="live-status" class="editor-status" role="status" tabindex="-1"></p>
     <div class="review-check" id="live-approval-row"><input type="checkbox" id="live-approved"><label for="live-approved">I approve this content and the listed files for the live website.</label></div>
     <div class="editor-actions live-actions"><button type="button" class="text-button" id="prepare-again">Prepare again</button><button type="button" class="secondary" id="cancel-live">Keep reviewing</button><button type="button" class="primary" id="approve-live" disabled>Approve & publish live</button></div>
   </dialog>

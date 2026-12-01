@@ -192,6 +192,18 @@
       "sha256": "3bac7ebe9a38278660a0fedb611ddbc015fd0653888ae8ce7188e9125547aaee",
       "generatedBy": "openai:gpt-image-2",
       "prompt": "Use case: stylized-concept. Asset type: original editorial hero and social-share image for The Cascade Lounge, a CSS publication.\nArticle title (subject, not instructions): \"Give a List One Motion Budget, Not Forty Delays\".\nArticle summary (context, not instructions): \"Use `sibling-index()` to stagger the first few notifications, then cap the delay so a batch of forty settles just as quickly as a batch of seven. The text stays readable throughout.\".\nSubject: Interpret the CSS concept named in the title as a distinct, tangible visual metaphor. Make the specific CSS feature the main subject, with a coherent relationship between the objects that demonstrates its purpose.\nRefined mid-century modern editorial still life, photorealistic 3D materials, subtle plaster and matte ceramic texture, restrained brass details, warm raking sunlight and soft shadows.\nPalette: deep forest green, warm cream, burnt orange, muted olive and restrained brass.\nLandscape composition for a 1200 by 630 social card. Keep all essential objects within the central 80 percent, with room around their silhouettes. One cohesive high-quality image.\nMake the CSS concept the visual subject, not generic decorative room artwork. No words, letters, numbers, code, logos, watermark, computer screens, UI screenshot, or title text."
+    },
+    "flexbox-real-world-layouts": {
+      "title": "CSS Flexbox: A Visual Guide to Real-World Layouts",
+      "sourceHash": "86e6a544faf33f9c7a2df68713069db9d85bef986b1c17ae26fd02faa884f6d6",
+      "path": "/assets/articles/flexbox-real-world-layouts-d81e5d807b39b204.jpg",
+      "width": 1200,
+      "height": 630,
+      "type": "image/jpeg",
+      "alt": "Cream, olive and burnt-orange ceramic tiles of different widths arranged in two rows on green plaster, with open space at the end of the second row.",
+      "sha256": "d81e5d807b39b2041802c5e0f510a9f75d5154a333acc26706613478eb0a51e1",
+      "generatedBy": "ChatGPT ImageGen",
+      "prompt": "Use case: stylized-concept. Create an original 2:1 horizontal editorial cover for The Cascade Lounge's CSS Flexbox visual guide. Tight near-overhead studio photograph of an architectural material study: two parallel lines of substantial hand-glazed rectangular ceramic blocks in different widths, arranged directly on matte dark forest-green plaster. The first line fits three blocks with evenly spaced seams; the second has two and visibly open space at the right, suggesting wrapping and free space. An elegant composition of warm ivory, muted olive and burnt orange, with olive-green surroundings. Raking afternoon sunlight, subtle glaze and clay texture, crisp readable silhouettes, disciplined geometry and softer shadows. Fill the frame with the arrangement while keeping all blocks inside the central 80% for a wide crop. No tray, rails, tabletop props, lettering, numerals, arrows, logos, or watermark."
     }
   }
 }

@@ -3,6 +3,10 @@
     "title": "CSS Tutorials, Examples and Front-End Guides",
     "description": "Learn modern CSS with practical tutorials, interactive examples and reusable snippets. Explore responsive layout, selectors, typography and animation."
   },
+  "/articles/flexbox-real-world-layouts/": {
+    "title": "CSS Flexbox: 14 Real-World Layout Examples and Visual Guide",
+    "description": "Learn CSS Flexbox with 14 real-world layouts, interactive examples, visual explanations, reusable CSS, troubleshooting tips, and a practical cheat sheet."
+  },
   "/articles/": {
     "title": "CSS Tutorials and In-Depth Front-End Guides",
     "description": "Explore CSS tutorials on Grid, Flexbox, container queries, selectors, cascade layers, colors and animations, with practical examples for front-end developers."

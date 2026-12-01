@@ -33,7 +33,7 @@ export function relatedEntries(entry, entries) {
 }
 
 // Only emit known facts; unknown authors and update dates remain absent.
-export function structuredData({ path, title, description, siteUrl, image, entry, items = [], breadcrumbs = [] }) {
+export function structuredData({ path, title, description, siteUrl, image, entry, guideParent, items = [], breadcrumbs = [] }) {
   if (!siteUrl || !path) return '';
   const absolute = value => new URL(value, siteUrl).href;
   const root = absolute('/');
@@ -44,7 +44,7 @@ export function structuredData({ path, title, description, siteUrl, image, entry
   const node = {
     '@type': article ? 'BlogPosting' : items.length ? 'CollectionPage' : 'WebPage',
     '@id':`${url}#webpage`, url, name:title, description, inLanguage:'en',
-    isPartOf:{ '@id':website['@id'] }, publisher:{ '@id':organization['@id'] },
+    isPartOf:{ '@id':guideParent ? `${absolute(guideParent.path)}#webpage` : website['@id'] }, publisher:{ '@id':organization['@id'] },
   };
   if (article) {
     node.headline = entry.title;
@@ -68,7 +68,8 @@ export function structuredData({ path, title, description, siteUrl, image, entry
 
 export function sitemapXml(routes, siteUrl) {
   const urls = routes.filter(route => route.path && !route.noIndex).map(route => {
-    const modified = route.entry?.updatedAt || route.entry?.date;
+    const record = route.entry || route.guideParent;
+    const modified = record?.updatedAt || record?.date;
     const image = route.entry?.image;
     return `<url><loc>${e(new URL(route.path,siteUrl).href)}</loc>${modified ? `<lastmod>${e(modified)}</lastmod>` : ''}${image ? `<image:image><image:loc>${e(new URL(image.path,siteUrl).href)}</image:loc></image:image>` : ''}</url>`;
   });

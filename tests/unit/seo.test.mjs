@@ -4,6 +4,7 @@ import { loadContent } from '../../src/build/content.mjs';
 import { page, detail, topicPage } from '../../src/build/pages.mjs';
 import { metadata, topics, topicEntries, entryTopics, seoMetadata, structuredData, sitemapXml, atomFeed } from '../../src/build/seo.mjs';
 const content = await loadContent();
+const inventory = await loadContent(null,{includeUnpublished:true});
 
 test('curated entries have unique metadata and connected, ordered reading paths', () => {
   const titles = new Set(), descriptions = new Set();
@@ -21,10 +22,15 @@ test('curated entries have unique metadata and connected, ordered reading paths'
     if (entry.type !== 'resource') assert(entryTopics(entry).length,`Assign ${entry.path} to a topic`);
   }
   for (const topic of topics) {
-    assert(topicEntries(topic,content).length >= 3);
-    assert.equal(topicEntries(topic,content)[0].slug,topic.articles[0]);
-    for (const slug of topic.articles) assert(content.some(entry => entry.type === 'article' && entry.slug === slug));
-    for (const slug of topic.quickWins) assert(content.some(entry => entry.type === 'quick-win' && entry.slug === slug));
+    const group = (type, slugs) => slugs.map(slug => {
+      const entry = inventory.find(item => item.type === type && item.slug === slug);
+      assert(entry, `Unknown ${type} in ${topic.slug}: ${slug}`);
+      return entry;
+    });
+    const members = [...group('article',topic.articles), ...group('quick-win',topic.quickWins)];
+    const published = members.filter(entry=>entry.status==='published');
+    assert(published.length >= 3);
+    assert.deepEqual(topicEntries(topic,content).map(entry=>entry.path),published.map(entry=>entry.path));
     assert(topicPage(topic,content).includes('class="topic-reading-list"'));
   }
 });

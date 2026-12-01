@@ -1,14 +1,17 @@
 for (const button of document.querySelectorAll('.copy')) {
   if (!navigator.clipboard?.writeText) continue;
+  const block = button.closest('.code-block');
   const announcement = document.createElement('span');
   announcement.className = 'copy-feedback';
   announcement.setAttribute('role', 'status');
-  button.before(announcement);
+  const feedback = block.querySelector('[data-copy-feedback]');
+  if (feedback) feedback.append(announcement);
+  else button.before(announcement);
   button.hidden = false;
   let reset;
   button.addEventListener('click', async () => {
     try {
-      await navigator.clipboard.writeText(button.closest('.code-block').querySelector('pre').textContent);
+      await navigator.clipboard.writeText(block.querySelector('pre').textContent);
       announcement.textContent = 'Copied.';
       clearTimeout(reset);
       reset = setTimeout(() => { announcement.textContent = ''; }, 2400);
@@ -227,7 +230,7 @@ function resultGroup(title, items, reference) {
 
 // Article actions stay local until the reader explicitly chooses Share or Copy link.
 for (const actions of document.querySelectorAll('[data-article-url]')) {
-  const url = new URL(actions.dataset.articleUrl, location.origin).href;
+  const url = new URL(actions.dataset.shareUrl || actions.dataset.articleUrl, location.origin).href;
   const status = actions.querySelector('[role="status"]');
   const bookmark = actions.querySelector('[data-article-action="bookmark"]');
   const disclosure = actions.querySelector('details');

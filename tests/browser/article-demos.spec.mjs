@@ -18,12 +18,24 @@ for (const [id, demo] of Object.entries(articleDemos)) {
   test(`${id}: real article demo, matching CSS, interactions and narrow reflow`, async ({ page }) => {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
+    if (id === 'scroll-state') await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: async text => { window.copiedDemo = text; } },
+      });
+    });
     await openDemo(page, id);
     const workbench = page.locator('.article-demo');
     await expect(workbench).toBeVisible();
     expect(await page.locator('.css-in-action-code pre').textContent()).toBe(demo.css);
-    await expect(page.getByRole('link', { name:'Read the full breakdown' })).toHaveAttribute('href', `/articles/${id}/`);
-    if (id === 'specificity') {
+    const breakdown = page.getByRole('link', { name:'Read the full breakdown' });
+    if (articles.some(article=>article.slug===id)) await expect(breakdown).toHaveAttribute('href', `/articles/${id}/`);
+    else await expect(breakdown).toHaveCount(0);
+    if (id === 'flexbox-real-world-layouts') {
+      const cards = page.locator('.ad-flexbox-lines');
+      await expect(cards).toHaveCSS('flex-wrap','wrap');
+      await page.getByLabel('Allow cards to wrap').uncheck();
+      await expect(cards).toHaveCSS('flex-wrap','nowrap');
+    } else if (id === 'specificity') {
       await page.getByLabel('Enable the ID rule').check();
       await expect(page.locator('.ad-id-winner')).toBeVisible();
       expect(await page.locator('#ad-invitation').evaluate(el=>getComputedStyle(el).borderColor)).toBe('rgb(32, 55, 43)');
@@ -78,8 +90,54 @@ for (const [id, demo] of Object.entries(articleDemos)) {
       await expect(page.locator('.ad-notes li')).toHaveCount(40);
       await expect(page.locator('.ad-notes li').last()).toHaveCSS('opacity','1');
     } else if (id === 'scroll-state') {
-      await page.locator('.ad-scroll').evaluate(el=>{el.scrollTop=150;});
-      await expect(page.locator('.ad-scroll h4')).toBeVisible();
+      const shelf = workbench.getByRole('region', { name: 'Scrollable CSS reading shelf' });
+      const cards = shelf.locator('.ad-shelf-card');
+      const labels = shelf.getByText('Snapped into place', { exact: true });
+      const highlight = workbench.getByRole('checkbox', { name: 'Highlight the snapped card' });
+      const fallback = workbench.getByText(demo.fallback);
+      const supported = await page.evaluate(() => CSS.supports('container-type: scroll-state'));
+      const snapTo = async index => {
+        const card = cards.nth(index);
+        const alignment = [0, 0.5, 1][index];
+        const position = (card, alignment) => {
+          const box = card.getBoundingClientRect();
+          const shelf = card.parentElement.getBoundingClientRect();
+          return box.left - shelf.left + (box.width - shelf.width) * alignment;
+        };
+        const delta = await card.evaluate(position, alignment);
+        await shelf.evaluate((panel, delta) => {
+          panel.scrollTo({ left: panel.scrollLeft + delta - 24, behavior: 'instant' });
+        }, delta);
+        await expect.poll(async () => Math.abs(await card.evaluate(position, alignment))).toBeLessThan(1);
+      };
+      await shelf.focus();
+      await expect(shelf).toBeFocused();
+      if (supported) {
+        await expect(labels.first()).toBeVisible();
+        await expect(labels.nth(1)).toBeHidden();
+        await snapTo(1);
+        await expect(labels.first()).toBeHidden();
+        await expect(labels.nth(1)).toBeVisible();
+        await expect(cards.nth(1).locator('.ad-shelf-entry')).toHaveCSS('border-top-color', 'rgb(163, 68, 12)');
+        await highlight.press('Space');
+        await expect(labels.nth(1)).toBeHidden();
+        await snapTo(2);
+        await expect(labels.last()).toBeHidden();
+        await highlight.press('Space');
+        await expect(labels.last()).toBeVisible();
+        await expect(fallback).toBeHidden();
+      } else {
+        await snapTo(1);
+        await snapTo(2);
+        await expect(labels.last()).toBeHidden();
+        await expect(highlight).toBeHidden();
+        await expect(fallback).toBeVisible();
+      }
+      await snapTo(0);
+      await expect.poll(() => shelf.evaluate(el => el.scrollLeft)).toBe(0);
+      await page.getByRole('button', { name: 'Copy CSS', exact: true }).press('Enter');
+      await expect(page.locator('.css-in-action-source [role="status"]')).toHaveText('CSS copied.');
+      expect(await page.evaluate(() => window.copiedDemo)).toBe(demo.css);
     }
     await page.setViewportSize({width:320,height:900});
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);

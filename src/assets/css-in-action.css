@@ -10,6 +10,23 @@
 .css-in-action-story { align-self:center; max-width:47ch; color:var(--demo-muted); font-size:1.0625rem }
 .css-in-action-story > p + p { margin-top:1rem }
 .css-in-action-article { display:inline-flex; align-items:center; min-height:44px; margin-top:1rem; font-size:1rem; font-weight:650; color:var(--demo-cream) }
+.css-in-action > .article-demo { border-radius:8px }
+.css-in-action > .ad-scroll-state { background:#1b2b20; color:var(--demo-cream); border-color:var(--demo-rule); padding:clamp(1rem,3vw,2rem) }
+.css-in-action .ad-scroll-state .ad-help { margin:0 0 .5rem }
+.css-in-action .ad-scroll-state .ad-snap-toggle { margin-block-end:.5rem }
+.css-in-action .ad-shelf { padding-block:.25rem .75rem; scrollbar-color:var(--amber) #20372b; scrollbar-width:thin }
+.css-in-action .ad-shelf-card { display:flex; min-inline-size:0 }
+.css-in-action .ad-shelf-entry { display:flex; flex:1; flex-direction:column; gap:.45rem; min-inline-size:0; padding:clamp(.8rem,2vw,1.5rem); background:var(--paper); color:var(--ink); border-radius:4px }
+.css-in-action .ad-shelf-topic,.css-in-action .ad-snap-label { color:#934014; font:650 .85rem/1.4 var(--sans) }
+.css-in-action .ad-shelf-entry :is(h4,p) { margin:0 }
+.css-in-action .ad-snap-label { margin-block-start:auto; padding-block-start:.55rem; border-block-start:1px solid var(--rule) }
+.home-composition .css-in-action .ad-scroll-state :focus-visible { outline-color:var(--amber) }
+@supports (container-type: scroll-state) {
+  .css-in-action .ad-scroll-state .ad-fallback { display:none }
+}
+@media (forced-colors:active) {
+  .css-in-action > .ad-scroll-state { border-color:CanvasText; color:CanvasText; background:Canvas }
+}
 .css-in-action-demo { --demo-radius:1.5rem; min-inline-size:0; border:1px solid var(--demo-rule); border-radius:var(--demo-radius); background:#1b2b20; box-shadow:0 1.5rem 5rem #0003 }
 .css-in-action-demo-frame { display:grid; grid-template-columns:minmax(0,1fr); justify-items:center; align-content:start; padding:1.5rem clamp(1rem,4vw,4rem) 2rem; background:radial-gradient(ellipse at 15% 20%,#8e682d30,transparent 60%),linear-gradient(110deg,#243728,#1b2b20 65%); border-radius:var(--demo-radius) }
 .css-in-action-controls:not([hidden]) + .css-in-action-demo-frame { border-radius:0 0 var(--demo-radius) var(--demo-radius) }
@@ -62,7 +79,7 @@
 .css-in-action-source { display:grid; grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr); gap:clamp(2rem,5vw,5rem); padding-top:clamp(2.5rem,5vw,4rem) }
 .css-in-action-source h3 { font-size:clamp(2rem,3vw,2.75rem); line-height:1.08; font-weight:450 }
 .css-in-action-source > div > p:not(.css-in-action-eyebrow) { margin-top:1rem; color:var(--demo-muted); max-width:31ch; font-size:1rem }
-.css-in-action-code { min-width:0; margin:0; border-color:var(--demo-rule); border-radius:.75rem; background:#142118; box-shadow:0 .75rem 2rem #0002 }
+.css-in-action-code { min-width:0; margin:0; border-color:var(--demo-rule); border-radius:4px; background:#142118; box-shadow:0 .75rem 2rem #0002 }
 .css-in-action-code .code-toolbar { flex-wrap:wrap; justify-content:space-between; min-height:4rem; padding:.65rem 1.25rem; gap:.5rem 1rem; border-bottom:1px solid #41513b }
 .css-in-action-code-label { margin-inline-end:auto; color:var(--demo-muted); font-size:.875rem }
 .css-in-action-copy { min-height:44px; padding:.5rem .85rem; border:1px solid #98a58c; border-radius:.45rem; background:transparent; color:var(--white); font:650 .875rem/1.3 var(--sans); cursor:pointer }

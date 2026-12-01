@@ -71,9 +71,9 @@ async function publicationFiles(root, draft) {
     || draft.savedFile !== `${draft.type}-${draft.slug}.json`) throw new Error('Add this draft to the local site before preparing a live publication.');
   const path = `content/authored/${draft.savedFile}`;
   const bytes = await readFile(join(root, path));
-  const record = JSON.parse(bytes);
-  checkedRecord(record);
-  if (record.adminDraftId !== draft.id || record.status !== 'published' || record.slug !== draft.slug || record.type !== draft.type) throw new Error('The local content file changed. Review it before publishing live.');
+  const record = checkedRecord(JSON.parse(bytes));
+  const ownerMatches = draft.authored ? record.adminDraftId == null : record.adminDraftId === draft.id;
+  if (!ownerMatches || record.status !== 'published' || record.slug !== draft.slug || record.type !== draft.type) throw new Error('The local content file changed. Review it before publishing live.');
   const files = new Map([[path, bytes]]);
   const snapshot = { [path]: hash(bytes) };
   let image;
@@ -134,6 +134,11 @@ export async function prepareLiveRelease(draft, { root, configuration, verify = 
       await symlink(join(root, 'node_modules'), join(checkout, 'node_modules'), 'dir');
     }
     await verify(checkout);
+    for (const view of record.guide?.pages.slice(1) || []) {
+      if (!await stat(join(checkout, 'dist', view.path, 'index.html')).catch(() => null)) {
+        throw new Error('The checked release did not build all Visual Guide pages. Merge the Visual Guide support into main before preparing the article release.');
+      }
+    }
     await git(checkout, ['add', '--', ...paths]);
     const changed = await git(checkout, ['diff', '--cached', '--name-only']);
     if (!changed) throw new Error('This content already matches the live repository.');

@@ -2,6 +2,14 @@
   "version": 1,
   "proposals": [
     {
+      "articleSlug": "flexbox-real-world-layouts",
+      "title": "When cards run out of room",
+      "interaction": "Toggle wrapping to compare the same cards with and without line breaks.",
+      "result": "Cards preserve their preferred width and form another line when they run out of space.",
+      "fallback": "Cards wrap by default. The checkbox changes wrapping in browsers that support :has().",
+      "status": "proposed"
+    },
+    {
       "articleSlug": "scroll-state",
       "title": "A reading room that knows where you are",
       "interaction": "Scroll a small reading panel with a sticky chapter heading and chapter markers.",

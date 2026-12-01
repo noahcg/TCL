@@ -33,3 +33,7 @@ The newest published article is featured automatically on the article listing an
 ## Search metadata and reading paths
 
 For a published tutorial, add a concise, feature-specific search title and unique plain-text description to `content/seo/metadata.json`, keyed by its stable URL. Keep the visible editorial title useful and accurate. Add the article or Quick Win slug to the relevant collection in `content/seo/topics.json`; these memberships power related reading, topic pages and structured data. Source records remain the authority for authors and dates. Run `npm run seo:check` to audit a temporary production build. See [search visibility](seo.md) for maintenance, Search Console setup and the editorial roadmap.
+
+## Interactive layout guides
+
+Authored Markdown articles can embed registered, first-party layout demonstrations. Hand-authored drafts appear on the private Studio’s Drafts tab with a full-page preview. The Flexbox guide documents the component syntax, draft review path and publication checks. [Interactive layout articles](article-layout-demos.md)

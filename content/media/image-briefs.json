@@ -1,4 +1,5 @@
 {
+  "flexbox-real-world-layouts": "A near-overhead architectural still life of hand-glazed cream, olive and burnt-orange ceramic blocks arranged directly on matte forest-green plaster. Three blocks form the first row, and two unequal blocks begin the second, leaving open space at the end. Tight framing and raking afternoon light emphasize the geometry and glaze.",
   "container-query-units": "Three differently sized forest-green parent container frames hold proportional arrangements of cream and terracotta component panels, with brass measuring rails. Show components responding to their own containers.",
   "scroll-state": "A sculptural vertical scrolling track with cream panels at different positions, small brass scroll markers, one glowing amber active marker, and tactile up/down navigation controls. Show the relationship between scroll position and active state.",
   "specificity": "Three groups of weighted architectural blocks form a clear hierarchy: a small single piece, a connected group, and one prominent orange block. Brass balance rails convey how competing CSS selector weights determine which style wins.",
