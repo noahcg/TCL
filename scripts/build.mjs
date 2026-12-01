@@ -1,3 +1,4 @@
+import { usesDemos, writeLabAssets } from '../src/build/layout-demos/index.mjs';
 import { demoStyles } from '../src/build/article-demos.mjs';
 import { copyFile, cp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -77,6 +78,7 @@ await cp('src/assets', join(directory, 'assets'), {
   recursive: true,
   filter: source => basename(source) !== 'articles' && basename(source) !== '.DS_Store',
 });
+if (content.some(usesDemos)) await writeLabAssets(directory);
 await mkdir(join(directory, 'assets/articles'), { recursive: true });
 for (const image of images.values()) {
   await copyFile(image.source, join(directory, image.path));

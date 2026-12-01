@@ -1,5 +1,6 @@
 import { cssInAction } from '../build/css-in-action.mjs';
-import { page } from '../build/pages.mjs';
+import { formattingPreview, labAsset } from '../build/layout-demos/index.mjs';
+import { page, detail } from '../build/pages.mjs';
 import { readFeature, validateFeature, featureDashboard, articleDemoProposals, demoArticles, selection, demonstratedDemos } from '../build/homepage-feature.mjs';
 import { atomicWrite } from './store.mjs';
 import { execFile } from 'node:child_process';
@@ -9,6 +10,7 @@ import { readFile } from 'node:fs/promises';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { extname, join, resolve, sep } from 'node:path';
 import { checkedRecord, loadContent } from '../build/content.mjs';
+import { imageIsCurrent, readMediaCatalog, validateArticleImage } from '../build/article-media.mjs';
 import { researchSources, scanWeb, generateDraft } from './ai.mjs';
 import { draftRecord, readState, persistState, saveDraft } from './store.mjs';
 import { releaseSummary } from './live.mjs';
@@ -194,7 +196,7 @@ export async function createAdminServer({ root = process.cwd(), apiKey = process
           edited.tags = body.tags;
         }
         const record = draftRecord(edited);
-        if (url.pathname === '/admin/api/preview') return send(200, { html: checkedRecord(record).html });
+        if (url.pathname === '/admin/api/preview') return send(200, { html: formattingPreview(checkedRecord(record)) });
         if (!['/admin/api/save', '/admin/api/publish'].includes(url.pathname)) return send(404, { error: 'Unknown action.' });
         const saved = await saveDraft(root, edited, await inventoryLoader());
         Object.assign(previous, saved);
@@ -216,6 +218,30 @@ export async function createAdminServer({ root = process.cwd(), apiKey = process
       if (url.pathname === '/admin') {
         response.writeHead(308, { ...security, Location: '/admin/' }).end();
         return;
+      }
+      const draftPath = /^\/admin\/draft-preview(\/(?:articles|quick-wins)\/[a-z0-9-]+\/)(cover\.jpg)?$/.exec(url.pathname);
+      if (draftPath) {
+        const entries = await inventoryLoader();
+        const draft = entries.find(item => item.status === 'draft' && item.path === draftPath[1]);
+        if (!draft) return send(404, 'Draft not found.', 'text/plain');
+        let image;
+        if (draft.type === 'article') {
+          const { images } = await readMediaCatalog();
+          const candidate = images[draft.slug];
+          if (imageIsCurrent(draft, candidate)) image = await validateArticleImage(draft, candidate);
+        }
+        if (draftPath[2]) {
+          return image
+            ? send(200, await readFile(image.source), mime['.jpg'])
+            : send(404, 'Draft cover not found.', 'text/plain');
+        }
+        const entry = image ? { ...draft, image: { ...image, path: '/admin/draft-preview' + draft.path + 'cover.jpg' } } : draft;
+        return send(200, page({ path:entry.path, title:entry.title, intro:entry.summary, entry, article:entry, image:entry.image,
+          body:detail(entry,entries.filter(item=>item.status==='published')), robots:'noindex, nofollow' }), mime['.html']);
+      }
+      if (url.pathname.startsWith('/assets/layout-lab/')) {
+        const asset = await labAsset(url.pathname.slice('/assets/layout-lab/'.length));
+        return asset === null ? send(404, 'Not found.', 'text/plain') : send(200,asset,mime[extname(url.pathname)]);
       }
       const preview = /^\/admin\/demo-preview\/([a-z0-9-]+)\/$/.exec(url.pathname);
       if (preview) {

@@ -205,7 +205,10 @@ testStudio('month-by-month scheduling fills unused articles once and persists cl
 testStudio('article previews open the executable demo without changing the saved selection', async ({ page, studio }) => {
   await page.goto(studio.url);
   const panel = page.locator('.homepage-panel');
-  await expect(page.locator('#homepage-quick-demo')).toHaveValue('container-queries');
+  const selection = page.locator('#homepage-quick-demo');
+  await expect(selection).toBeEnabled();
+  const original = await selection.inputValue();
+  expect(original).toBeTruthy();
   await panel.getByRole('button', { name: /Article demos/ }).click();
   await page.locator('.homepage-proposal summary').first().click();
   const opened = page.waitForEvent('popup');
@@ -216,7 +219,7 @@ testStudio('article previews open the executable demo without changing the saved
   await expect(preview.getByRole('link',{name:'Read the full breakdown'})).toHaveAttribute('href','/articles/scroll-state/');
   await preview.close();
   await page.reload();
-  await expect(page.locator('#homepage-quick-demo')).toHaveValue('container-queries');
+  await expect(selection).toHaveValue(original);
 });
 
 testStudio('dense research history groups unique sources and contains every expanded link', async ({ page, studio }, testInfo) => {

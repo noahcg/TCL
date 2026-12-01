@@ -1,0 +1,231 @@
+import { test as base, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { once } from 'node:events';
+import { mkdtemp, symlink, rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { loadContent, checkedRecord } from '../../src/build/content.mjs';
+import { readMediaCatalog } from '../../src/build/article-media.mjs';
+import { createAdminServer } from '../../src/admin/server.mjs';
+
+const path = '/articles/flexbox-real-world-layouts/';
+const test = base.extend({studio:[async ({},use)=>{
+  const root = await mkdtemp(join(tmpdir(),'tcl-flex-review-'));
+  await symlink(join(process.cwd(),'dist'),join(root,'dist'));
+  const inventory = await loadContent(null,{includeUnpublished:true});
+  // Exercise the private lifecycle even after an editor eventually publishes the guide.
+  const records = inventory.map(entry => entry.path===path ? checkedRecord({...entry,status:'draft'}) : entry);
+  const server = await createAdminServer({root,apiKey:null,inventoryLoader:async()=>records});
+  server.listen(0,'127.0.0.1');
+  await once(server,'listening');
+  try { await use('http://127.0.0.1:'+server.address().port); }
+  finally { await new Promise(resolve=>server.close(resolve)); await rm(root,{recursive:true,force:true}); }
+},{scope:'worker'}]});
+const demo = (page,id)=>page.locator(`figure[data-demo="${id}"]`);
+const open = (page,studio)=>page.goto(studio+'/admin/draft-preview'+path);
+test('Studio discovers the authored draft and the public site excludes it', async({page,studio,request})=>{
+  await page.goto(studio+'/admin/');
+  await page.getByRole('button',{name:/^Drafts/}).click();
+  await page.getByRole('link',{name:'Preview draft'}).first().waitFor();
+  const card=page.locator('.draft-card').filter({hasText:'CSS Flexbox: A Visual Guide'});
+  await card.getByRole('link',{name:'Preview draft'}).click();
+  await expect(page.locator('h1#article-title')).toHaveText('CSS Flexbox: A Visual Guide to Real-World Layouts');
+  const cover = page.getByRole('img', {name:/ceramic tiles of different widths/});
+  await expect(cover).toBeVisible();
+  await expect.poll(() => cover.evaluate(image => image.naturalWidth)).toBe(1200);
+  const coverResponse = await request.get(studio+'/admin/draft-preview'+path+'cover.jpg');
+  expect(coverResponse.headers()['cache-control']).toBe('no-store');
+  const published = await loadContent();
+  const isPublic = published.some(entry=>entry.path===path);
+  const { images } = await readMediaCatalog();
+  expect((await request.get(images['flexbox-real-world-layouts'].path)).status()).toBe(isPublic ? 200 : 404);
+  expect((await request.get(path)).status()).toBe(isPublic ? 200 : 404);
+  expect((await request.get('/assets/layout-lab/lab.js')).status()).toBe(published.some(entry=>entry.demoIds.length) ? 200 : 404);
+  const search = await (await request.get('/search-index.json')).json();
+  expect(search.content.some(item=>item.url===path)).toBe(isPublic);
+  expect(await page.locator('.contents li a').count()).toBe(7);
+  const jump = page.getByRole('link',{name:/14 Centered empty states/});
+  await jump.focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#layout-empty$/);
+  expect(await page.locator('main').count()).toBe(1);
+});
+test('every option, width preset, source panel and reset stays synchronized',async({page,studio})=>{
+  const errors=[];
+  page.on('pageerror',err=>errors.push(err.message));
+  await open(page,studio);
+  await expect(page.locator('[data-demo="flex-navigation"] [data-reset]')).toBeVisible();
+  const issues = await page.evaluate(()=>{
+    const issues=[];
+    function check(ok,message) { if (!ok) issues.push(message); }
+    for (const figure of document.querySelectorAll('figure[data-demo]')) {
+      const id=figure.dataset.demo, host=figure.querySelector('.lab-host'), root=host.shadowRoot;
+      check(Boolean(root.querySelector('.sample').textContent.trim()),id+' static content');
+      if (!figure.querySelector('.lab-model')) continue;
+      const initialHTML=root.querySelector('.sample').innerHTML;
+      const panel=figure.querySelector('[data-language="css"] code');
+      const firstCSS=panel?.textContent;
+      for (const select of figure.querySelectorAll('select')) {
+        for (const option of select.options) {
+          select.value=option.value;
+          select.dispatchEvent(new Event('input',{bubbles:true}));
+          if (panel) {
+            const css=panel.textContent;
+            check(!/LAB[a-z]+/.test(css),id+' unresolved source');
+            const reference=new CSSStyleSheet();
+            const model=JSON.parse(figure.querySelector('.lab-model').content.textContent);
+            let active=css;
+            for (const [from,to] of model.substitute) active=active.replaceAll(from,to);
+            reference.replaceSync(active);
+            const rules=sheet=>Array.from(sheet.cssRules,r=>r.cssText).join('\n');
+            check(rules(reference)===rules(root.adoptedStyleSheets[0]),id+' CSS panel');
+          }
+        }
+      }
+      for (const button of figure.querySelectorAll('[data-preset]')) {
+        button.click();
+        const actual=host.getBoundingClientRect().width;
+        check(actual<=figure.querySelector('.lab-stage').clientWidth+1,id+' width cap');
+        check(figure.querySelector('.lab-readout').textContent.includes(Number(actual.toFixed(1))+' CSS px wide'),id+' measured width');
+      }
+      figure.querySelector('[data-reset]').click();
+      check(panel?.textContent===firstCSS,id+' reset CSS');
+      // Inline guide measurements can change after font loading.
+      const plain = html=>html.replace(/ style="[^"]*"/g,'');
+      check(plain(root.querySelector('.sample').innerHTML)===plain(initialHTML),id+' reset markup');
+    }
+    return issues;
+  });
+  expect(issues).toEqual([]);
+  const group=demo(page,'flex-actions');
+  await group.getByLabel('Action grouping').selectOption('1');
+  await expect(group.locator('.sample .delete-action')).toHaveText('Delete');
+  await group.locator('[data-language="html"] summary').click();
+  await expect(group.locator('[data-language="html"] pre')).toContainText('>Delete</button>');
+  expect(errors).toEqual([]);
+});
+test('Flexbox dimensions, wrapping, height fallback and independent resizing',async({page,studio})=>{
+  await page.setViewportSize({width:1600,height:1000});
+  await open(page,studio);
+  const grow=demo(page,'flex-grow'), shrink=demo(page,'flex-shrink');
+  const size=async el=>(await el.boundingBox()).width;
+  expect(await size(grow.locator('.item-a'))).toBeCloseTo(286.67,0);
+  expect(await size(grow.locator('.item-b'))).toBeCloseTo(193.33,0);
+  expect(await size(shrink.locator('.item-a'))).toBeCloseTo(150,1);
+  await shrink.getByLabel('B starting basis').selectOption('1');
+  expect(await size(shrink.locator('.item-a'))).toBeCloseTo(187.5,1);
+  expect(await size(shrink.locator('.item-b'))).toBeCloseTo(112.5,1);
+  const cards=demo(page,'flex-equal-cards');
+  const tops=()=>cards.locator('.card').evaluateAll(els=>new Set(els.map(el=>el.offsetTop)).size);
+  await cards.getByRole('button',{name:'Wide',exact:true}).click();
+  expect(await tops()).toBe(1);
+  await cards.getByRole('button',{name:'Medium',exact:true}).click();
+  expect(await tops()).toBe(2);
+  await cards.getByRole('button',{name:'Narrow',exact:true}).click();
+  expect(await tops()).toBe(3);
+  const dialog=demo(page,'flex-dialog');
+  await dialog.getByLabel('Body content').selectOption('1');
+  await expect(dialog.locator('.dialog-body')).toHaveCSS('overflow-y','auto');
+  await dialog.getByLabel('Preview height').focus();
+  await page.keyboard.press('Home');
+  await expect(dialog.locator('.dialog-body')).toHaveCSS('overflow-y','visible');
+  expect(await dialog.locator('.dialog').evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(true);
+  const logical=demo(page,'flex-logical');
+  const positions=await logical.locator('.account').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().left));
+  expect(positions[0]).toBeGreaterThan(positions[1]);
+});
+test('copy uses the active CSS and announces success',async({page,studio,browserName,context})=>{
+  if (browserName==='chromium') await context.grantPermissions(['clipboard-read','clipboard-write'],{origin:studio});
+  await open(page,studio);
+  const example=demo(page,'flex-playground');
+  await example.getByRole('combobox',{name:'flex-direction',exact:true}).selectOption('1');
+  await example.getByRole('button',{name:'Copy CSS'}).click();
+  await expect(example.getByText('Copied.',{exact:true})).toBeVisible();
+  const text=await example.locator('[data-language="css"] pre').textContent();
+  if (browserName==='chromium') expect(await page.evaluate(()=>navigator.clipboard.readText())).toBe(text);
+  expect(text).toContain('flex-direction: column;');
+});
+test('static preview retains real layouts, code and anchors without scripting',async({browser,studio})=>{
+  const context=await browser.newContext({javaScriptEnabled:false,viewport:{width:320,height:800}});
+  try {
+    const page=await context.newPage();
+    await open(page,studio);
+    await expect(page.locator('.lab-index > a')).toHaveCount(14);
+    await expect(page.locator('.lab-controls:visible')).toHaveCount(0);
+    await expect(demo(page,'flex-navigation').locator('.site-header')).toHaveCSS('display','flex');
+    await expect(demo(page,'flex-grow').locator('.item-a')).toHaveCSS('flex-grow','2');
+    const nav = demo(page,'flex-navigation');
+    await nav.getByText('Anatomy',{exact:true}).click();
+    await expect(nav.locator('.site-nav')).toHaveCSS('outline-style','dashed');
+    const recipe=demo(page,'recipe-center');
+    await recipe.locator('summary').click();
+    await expect(recipe.locator('pre')).toContainText('justify-content: center');
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  } finally { await context.close(); }
+});
+test('WCAG checks, 320px reflow, text spacing, RTL and color schemes',async({page,studio},info)=>{
+  test.setTimeout(120000);
+  await page.setViewportSize({width:info.project.name.includes('mobile')?320:1440,height:900});
+  const scheme=info.project.name.includes('mobile')?'dark':'light';
+  await page.emulateMedia({colorScheme:scheme,reducedMotion:'reduce'});
+  await open(page,studio);
+  const audit=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();
+  expect(audit.violations.map(v=>({id:v.id,targets:v.nodes.slice(0,4).map(n=>n.target)}))).toEqual([]);
+  await page.setViewportSize({width:320,height:800});
+  await page.evaluate(()=>{
+    document.documentElement.dir='rtl';
+    const spacing = new CSSStyleSheet();
+    spacing.replaceSync('* { line-height:1.5 !important; letter-spacing:.12em !important; word-spacing:.16em !important } p { margin-block-end:2em !important }');
+    document.adoptedStyleSheets=[spacing];
+    for (const host of document.querySelectorAll('.lab-host')) {
+      host.shadowRoot.adoptedStyleSheets=[...host.shadowRoot.adoptedStyleSheets,spacing];
+    }
+  });
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  const control=demo(page,'flex-navigation').getByLabel('Preview width');
+  await control.focus();
+  await page.keyboard.press('Home');
+  await expect(control).toBeFocused();
+  expect(await control.evaluate(el=>el.matches(':focus-visible'))).toBe(true);
+});
+test('the fourteen copied HTML and CSS examples work in standalone documents',async({page,studio,browser})=>{
+  await open(page,studio);
+  const samples=await page.locator('.layout-demo:has([data-language="html"])').evaluateAll(figures=>figures.map(figure=>({
+    html:figure.querySelector('[data-language="html"] pre').textContent,
+    css:figure.querySelector('[data-language="css"] pre').textContent,
+  })));
+  expect(samples).toHaveLength(14);
+  const standalone=await browser.newPage();
+  try {
+    const selectors=['.site-header','.toolbar','.action-bar','.card-list','.card','.workspace','.dialog-layout','.person','.tag-list','.app-shell','.dashboard','.form-row','.split-layout','.empty-state'];
+    for (const [i,sample] of samples.entries()) {
+      await standalone.setContent('<!doctype html><meta charset="utf-8"><style>* { box-sizing:border-box } body { margin:0 }'+sample.css+'</style>'+sample.html);
+      if (i===6) await standalone.locator('dialog').evaluate(dialog=>dialog.showModal());
+      const element=standalone.locator(selectors[i]).first();
+      await expect(element).toHaveCSS('display','flex');
+      expect(await element.isVisible()).toBe(true);
+      expect(await standalone.locator('label[for]').evaluateAll(labels=>labels.every(label=>Boolean(label.control)))).toBe(true);
+    }
+  } finally { await standalone.close(); }
+});
+test('all six troubleshooting corrections change real layout',async({page,studio})=>{
+  await page.setViewportSize({width:1440,height:900});
+  await open(page,studio);
+  const checks=[
+    ['minimum','.flex-item',el=>el.getBoundingClientRect().width,'smaller'],
+    ['icon','.icon',el=>el.getBoundingClientRect().width,'larger'],
+    ['wrap','.container',el=>el.getBoundingClientRect().height,'larger'],
+    ['widths','.item',el=>el.getBoundingClientRect().width,'larger'],
+    ['scroll','.content',el=>el.clientHeight,'smaller'],
+    ['margin','.last-item',el=>el.getBoundingClientRect().left,'larger'],
+  ];
+  for (const [id,selector,measure,expected] of checks) {
+    const example=demo(page,'fix-'+id);
+    const el=example.locator(selector).first();
+    const initial=await el.evaluate(measure);
+    await example.getByRole('combobox').selectOption('1');
+    const corrected=await el.evaluate(measure);
+    if (expected==='larger') expect(corrected,id).toBeGreaterThan(initial+1);
+    else expect(corrected,id).toBeLessThan(initial-1);
+  }
+});

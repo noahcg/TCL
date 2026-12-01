@@ -1,0 +1,76 @@
+.site-header,.action-bar,.person,.profile-form { padding:1rem }
+.site-header .brand { font:600 1.4em/1.05 var(--serif); text-decoration:none; color:var(--lab-ink) }
+.site-header .brand::before { content:'✳'; margin-inline-end:.25em; color:var(--lab-accent) }
+.site-nav a,.account { font-size:.88em }
+.account,.empty-state-action { text-decoration:none }
+:host([data-example="flex-toolbar"]) section { padding:1.15rem }
+.toolbar { margin-block:.8em }
+.invoices { padding:0; list-style:none; font-size:.9em }
+.invoices li { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.5em; border-block-start:1px solid var(--lab-line); padding-block:.6em }
+.delete-action { color:var(--lab-accent) }
+.card,.metric { border:1px solid var(--lab-line); border-block-start:3px solid var(--lab-accent); border-radius:.3em; background:var(--lab-paper) }
+.card:nth-child(2),.metric:nth-child(3n + 2) { border-block-start-color:var(--lab-dark); background:var(--lab-tint) }
+.card:nth-child(3),.metric:nth-child(3n) { border-block-start-color:var(--lab-gold) }
+.card-actions { position:relative }
+.card-actions::before { content:''; position:absolute; inset-inline-start:.2rem; inset-block-end:100%; block-size:var(--margin-guide,0px); border-inline-start:1px dashed var(--lab-accent) }
+.card-actions a,.person > a { font-size:.9em; font-weight:600 }
+.sidebar,.app-header { background:var(--lab-dark); color:var(--lab-light); padding:1em }
+.sidebar a { color:inherit }
+.workspace-content,.app-content,.app-footer,.dialog-header,.dialog-body,.dialog-footer { background:var(--lab-paper) }
+.workspace-content,.app-content,.app-footer { padding:1em }
+.workspace-content h2,.app-content h2 { font-size:1.18em; margin-block-start:1em }
+.dialog { margin:1rem auto; background:var(--lab-paper); color:var(--lab-ink) }
+.dialog-header,.app-footer,.dialog-footer { border-block-end:1px solid var(--lab-line) }
+.dialog-footer,.app-footer { border-block-start:1px solid var(--lab-line) }
+.dialog-body input,.dialog-body textarea { min-inline-size:0; flex-shrink:0 }
+.dialog-body p { flex:none }
+.person + .person { border-block-start:1px solid var(--lab-line) }
+.person-avatar { background:var(--lab-dark); color:var(--lab-light); font:540 1.15em var(--serif); overflow:hidden }
+.person:nth-child(2) .person-avatar { background:var(--lab-tint); color:var(--lab-ink) }
+.person-details p { color:var(--lab-secondary); font-size:.9em }
+:host([data-example="flex-tags"]) .sample,:host([data-example="flex-form"]) .sample { padding:1rem }
+.tag-list a { background:var(--lab-tint); color:var(--lab-ink); text-decoration:none; text-align:center }
+.app-footer { font:.82rem/1.45 var(--mono) }
+.app-footer::before { content:'✓ '; color:var(--lab-accent) }
+.metric h2 { font:550 .92em/1.3 var(--sans) }
+.metric p { font:550 2em/1.1 var(--serif); font-variant-numeric:tabular-nums }
+.form-field input,.dialog-body input,.login-form input { border-color:var(--lab-secondary) }
+.split-feature { background:var(--lab-dark); color:var(--lab-light) }
+.feature-art { font:normal 4rem/1 var(--serif); color:var(--lab-gold) }
+.split-content h2 { margin-block-end:.65em }
+.empty-state-icon { position:relative; display:block; inline-size:4rem; aspect-ratio:8/5; background:var(--lab-gold); border:2px solid var(--lab-dark); border-radius:.2em .5em .4em .4em }
+.empty-state-icon::before { content:''; position:absolute; inset-inline-start:-2px; inset-block-end:100%; inline-size:42%; block-size:.42em; border:2px solid var(--lab-dark); border-block-end:0; border-radius:.3em .3em 0 0; background:var(--lab-gold) }
+:host([data-example="flex-empty"]) .empty-state { border-inline-start:2px dashed var(--lab-line); border-block-start:2px solid var(--lab-line) }
+
+/* Compact visual comparisons use edges and text as well as color. */
+.item,.lines .item,.axes .item,:host([data-example^="recipe-"]) .container > span,.icon,.item-a,.item-b {
+  padding:.3em .5em; text-align:center; background:var(--lab-tint); color:var(--lab-ink); outline:1px solid var(--lab-line); outline-offset:-1px; overflow-wrap:anywhere
+}
+.item:nth-child(2),.item-b { background:var(--lab-dark); color:var(--lab-light) }
+.strip { min-inline-size:0; padding:.5rem }
+.strip > b:first-child { display:block; margin-block-end:.4em; font:.82rem/1.5 var(--mono); color:var(--lab-secondary) }
+.strip + .strip { border-block-start:1px solid var(--lab-line) }
+.strip :is(.line,.axes,.lines,.bar),:host([data-example="flex-inspect"]) .container { outline:1px dashed var(--lab-secondary); outline-offset:-1px }
+:host([data-example="flex-axes"]) .sample,:host([data-example="flex-lines"]) .sample,:host([data-example="flex-reflow"]) .sample { display:flex; flex-wrap:wrap; gap:.5em }
+:host(:is([data-example="flex-axes"],[data-example="flex-lines"],[data-example="flex-reflow"])) .strip { flex:1 1 12rem; border:0 }
+.axes { border-block-start:2px solid var(--lab-ink); border-inline-start:2px dashed var(--lab-ink) }
+.axes.column { border-inline-start-style:solid; border-block-start-style:dashed }
+.axis-key { display:flex; flex-wrap:wrap; gap:.5em; margin-block-start:.5em }
+.axis-key span:first-child { border-block-end:2px solid }
+.axis-key span:last-child { border-block-end:2px dashed }
+:host([data-example="flex-playground"]) .item:nth-child(3n + 2) { font-size:1.5em; padding-block:.7em }
+:host([data-example="flex-playground"]) .item:nth-child(3n) { font-size:1.15em }
+:host([data-example="flex-shorthand"]) .strip { border:0; border-inline-start:2px solid var(--lab-accent); margin:.5em }
+:host([data-example="flex-shorthand"]) .strip b { font:550 1.65em var(--mono); color:var(--lab-ink) }
+.baseline .item::after { content:''; display:inline-block; width:.7em; border-block-end:1px dashed; vertical-align:baseline }
+.lines .item:nth-child(even) { align-self:stretch; display:flex; align-items:center; justify-content:center; border-block:1px dashed var(--lab-secondary); outline:0; background:transparent; color:inherit }
+.item-a,.item-b { padding:0; border:0; line-height:3; position:relative; font-family:var(--mono); outline:0 }
+.item-a::after,.item-b::after { content:''; position:absolute; inset-block-end:4px; inset-inline-start:0; inline-size:var(--basis-marker,0px); border-block-end:2px dashed currentColor }
+:host([data-example="flex-navigation"]) .account, :host([data-example="flex-margins"]) .last-item { position:relative }
+:host([data-example="flex-navigation"]) .account::before, :host([data-example="flex-margins"]) .last-item::before { content:''; position:absolute; inset-block-start:50%; inset-inline-end:100%; inline-size:var(--inline-guide,0px); border-block-start:1px dashed var(--lab-secondary) }
+:host([data-example="flex-nested"]) :is(.app-shell,.app-body,.content,.toolbar,.panels) { padding:.65rem }
+:host([data-example="flex-nested"]) .panels span,:host([data-example="flex-nested"]) .toolbar span { background:var(--lab-tint); padding:.3em }
+:host([data-example="fix-scroll"]) .content p { padding:.4rem; border-block-end:1px solid var(--lab-line) }
+:host([data-example^="recipe-"]) .container { min-block-size:3rem }
+:host([data-example="recipe-center"]) .container,:host([data-example="recipe-footer"]) .container { min-block-size:7rem }
+:host([data-example="recipe-icon-content"]) .content { text-align:start }

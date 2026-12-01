@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
+import { markersIn } from './layout-demos/registry.mjs';
 import { marked } from 'marked';
 import { parseFragment } from 'parse5';
 import sanitize from 'sanitize-html';
@@ -133,7 +134,12 @@ export function checkedRecord(input) {
   const entry = { ...input, tags, format, path: `/${collections[type]}/${slug}/` };
   if (type === 'resource') assert(sourceUrl(entry.url), `${slug}: invalid resource link`);
   const html = prepareBody(entry);
-  return { ...entry, html, searchText: htmlText(html), codeBlocks: signature(html).code.length };
+  const demos = type === 'article' && format === 'markdown' && !entry.provenance ? markersIn(html) : [];
+  let searchable = html;
+  for (const { startOffset, endOffset, title } of demos.toReversed()) {
+    searchable = searchable.slice(0,startOffset) + escapeHtml(title) + searchable.slice(endOffset);
+  }
+  return { ...entry, html, demoIds:demos.map(demo=>demo.id), searchText:htmlText(searchable), codeBlocks:signature(html).code.length };
 }
 
 function inspectCapture(bundle) {

@@ -5,6 +5,8 @@ import { featuredArticle } from './article-media.mjs';
 import { cssInAction } from './css-in-action.mjs';
 import { seoMetadata, structuredData, topics, topicPath, topicEntries, entryTopics, relatedEntries } from './seo.mjs';
 
+import { enhanceArticle, usesDemos } from './layout-demos/index.mjs';
+
 export const site = 'The Cascade Lounge';
 const nav = [
   ['/articles/', 'Articles'], ['/quick-wins/', 'Quick Wins'],
@@ -133,6 +135,7 @@ ${homepage ? '<link rel="stylesheet" href="/assets/home-background/home-backgrou
 ${homepage ? '<link rel="stylesheet" href="/assets/css-in-action.css"><link rel="stylesheet" href="/assets/article-demos.css">\n<script type="module" src="/assets/css-in-action.js"></script>' : ''}
 ${interior === 'quick-index' ? '<link rel="stylesheet" href="/assets/quick-wins.css">' : ''}
 ${interior === 'resources-index' ? '<link rel="stylesheet" href="/assets/resources.css">\n<script type="module" src="/assets/resources.js"></script>' : ''}
+${usesDemos(entry) ? '<link rel="stylesheet" href="/assets/layout-lab/lab.css"><link rel="stylesheet" href="/assets/layout-lab/windows.css"><script type="module" src="/assets/layout-lab/lab.js"></script>' : ''}
 <script type="module" src="/assets/site.js"></script>
 ${analytics || gaMeasurementId ? `<script type="module" src="/assets/analytics.js"${analytics ? ' data-vercel="true"' : ''}${gaMeasurementId ? ` data-ga-measurement-id="${e(gaMeasurementId)}"` : ''}></script>` : ''}
 </head>
@@ -188,6 +191,7 @@ export function home(entries) {
 }
 
 const articleDisplay = {
+  'flexbox-real-world-layouts': { category: 'CSS Layout' },
   'container-query-units': {
     category: 'Layout',
     deck: 'Size typography and spacing relative to a component’s container.',
@@ -404,7 +408,7 @@ function articleHero(entry) {
       <div class="article-hero-copy">
         <h1 id="article-title">${e(entry.title)}</h1>
         ${display.deck || entry.summary ? `<p class="interior-deck">${e(display.deck || entry.summary)}</p>` : ''}
-        <div class="article-hero-meta"><div class="entry-meta">${entry.author ? `<span>By ${e(entry.author)}</span>` : ''}${dateLabel(entry.date)}<span aria-hidden="true">·</span>${readingTime(entry)}${entry.updatedAt ? `<span>Updated ${dateLabel(new Date(entry.updatedAt).toISOString().slice(0, 10))}</span>` : ''}</div>${articleActions(entry)}</div>
+        <div class="article-hero-meta"><div class="entry-meta">${entry.author ? `<span>By ${e(entry.author)}</span>` : ''}${entry.status === 'draft' ? '<span>Draft preview</span>' : ''}${entry.difficulty ? `<span>${e(entry.difficulty)}</span>` : ''}${dateLabel(entry.date)}${entry.date ? '<span aria-hidden="true">·</span>' : ''}${readingTime(entry)}${entry.updatedAt ? `<span>Updated ${dateLabel(new Date(entry.updatedAt).toISOString().slice(0, 10))}</span>` : ''}</div>${entry.status === 'draft' ? '' : articleActions(entry)}</div>
       </div>
       ${entry.image ? `<img class="article-cover" src="${e(entry.image.path)}" width="${entry.image.width}" height="${entry.image.height}" alt="${e(entry.image.alt)}" fetchpriority="high">` : ''}
     </div>
@@ -460,7 +464,7 @@ export function detail(entry, entries = []) {
         ${entry.type === 'article' && display.lede ? `<div class="article-opening"><p>${e(display.lede)}</p></div>` : ''}
         ${entry.type === 'quick-win' ? `<p class="quick-published">Published ${dateLabel(entry.date)}</p>` : ''}
         ${entry.slug === 'text-margin-trim' && entry.type === 'article' ? `<aside class="editorial-correction" aria-label="CSS terminology correction"><strong>CSS terminology update</strong><p>The original article below uses the name <code>text-margin-trim</code>. The current CSS properties are <code>text-box-trim</code> and <code>text-box-edge</code>. Use the <a href="/quick-wins/trim-unwanted-spacing-from-text-edges/">current text-box-trim example</a> and <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/text-box-trim">MDN reference</a> for implementation.</p></aside>` : ''}
-        ${codeControls(html).replace(/<table\b[^>]*>[\s\S]*?<\/table>/gi, table => `<div class="table-scroll" tabindex="0" role="region" aria-label="Article table">${table}</div>`)}
+        ${enhanceArticle(codeControls(html).replace(/<table\b[^>]*>[\s\S]*?<\/table>/gi, table => `<div class="table-scroll" tabindex="0" role="region" aria-label="Article table">${table}</div>`),entry)}
         ${entry.url ? `<p><a class="text-link" href="${e(entry.url)}">Visit ${e(entry.title)} ${arrow}</a></p>` : ''}
         ${credit(entry)}
         ${relatedReading(entry, entries)}

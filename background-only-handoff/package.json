@@ -1,0 +1,6 @@
+{
+  "name": "tcl-background-animation-only",
+  "private": true,
+  "type": "module",
+  "description": "Background-only rendering helpers. Read CODEX-BACKGROUND-ONLY.md before integrating."
+}

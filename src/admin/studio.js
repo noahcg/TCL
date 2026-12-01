@@ -74,7 +74,9 @@ function render() {
   }
   const ideas = allIdeas();
   const available = ideas.filter(idea => idea.status !== 'dismissed');
-  const drafts = state.drafts.filter(draft => !draft.publishedAt);
+  const authored = state.inventory.filter(item => item.status === 'draft' && ['article','quick-win'].includes(item.type)
+    && !state.drafts.some(draft => draft.type === item.type && draft.slug === item.path.split('/')[2]));
+  const drafts = [...state.drafts.filter(draft => !draft.publishedAt), ...authored];
   const published = state.drafts.filter(draft => draft.publishedAt)
     .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
   $('#idea-count').textContent = available.length;
@@ -113,9 +115,10 @@ function ideaCard(idea) {
 }
 
 function draftCard(draft) {
+  if (draft.path) return `<article class="draft-card"><span class="format">${label(draft.type)}</span><h3>${escape(draft.title)}</h3><p>Authored draft</p><a href="/admin/draft-preview${escape(draft.path)}">Preview draft</a></article>`;
   const release = (state.releases || []).find(item => item.draftId === draft.id);
   const live = draft.publishedAt && state.livePublishing;
-  return `<article class="draft-card"><div class="card-top"><span class="format${draft.type === 'quick-win' ? ' quick' : ''}">${label(draft.type)}</span><span class="feature">${release?.status === 'submitted' ? 'Sent for live deployment' : draft.publishedAt ? 'Added to local site' : draft.savedAt ? 'Saved to content' : 'Ready for review'}</span></div><h3>${escape(draft.title)}</h3><p class="card-summary">${escape(draft.summary)}</p><div class="card-sources">${links(draft.sources)}</div><div class="card-actions"><button type="button" class="secondary" data-action="edit" data-id="${draft.id}"${actionDisabled()}>${draft.publishedAt ? 'View content' : 'Review & edit'}</button>${draft.publishedAt ? `<a href="/${draft.type === 'article' ? 'articles' : 'quick-wins'}/${escape(draft.slug)}/" target="_blank" rel="noopener">View local preview</a>` : ''}${live ? `<button type="button" class="${release?.status === 'submitted' ? 'secondary' : 'primary'}" data-action="live" data-id="${draft.id}"${actionDisabled()}>${release?.status === 'submitted' ? 'View publication' : 'Review live publication'}</button>` : ''}</div></article>`;
+  return `<article class="draft-card"><div class="card-top"><span class="format${draft.type === 'quick-win' ? ' quick' : ''}">${label(draft.type)}</span><span class="feature">${release?.status === 'submitted' ? 'Sent for live deployment' : draft.publishedAt ? 'Added to local site' : draft.savedAt ? 'Saved to content' : 'Ready for review'}</span></div><h3>${escape(draft.title)}</h3><p class="card-summary">${escape(draft.summary)}</p><div class="card-sources">${links(draft.sources)}</div><div class="card-actions"><button type="button" class="secondary" data-action="edit" data-id="${draft.id}"${actionDisabled()}>${draft.publishedAt ? 'View content' : 'Review & edit'}</button>${draft.savedAt && !draft.publishedAt ? `<a href="/admin/draft-preview/${draft.type === 'article' ? 'articles' : 'quick-wins'}/${escape(draft.slug)}/">Preview saved draft</a>` : ''}${draft.publishedAt ? `<a href="/${draft.type === 'article' ? 'articles' : 'quick-wins'}/${escape(draft.slug)}/" target="_blank" rel="noopener">View local preview</a>` : ''}${live ? `<button type="button" class="${release?.status === 'submitted' ? 'secondary' : 'primary'}" data-action="live" data-id="${draft.id}"${actionDisabled()}>${release?.status === 'submitted' ? 'View publication' : 'Review live publication'}</button>` : ''}</div></article>`;
 }
 
 async function refresh() {

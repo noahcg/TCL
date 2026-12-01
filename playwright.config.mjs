@@ -4,6 +4,7 @@ const baseURL = 'http://127.0.0.1:8869';
 const browsers = [
   { name: 'Chromium', use: devices['Desktop Chrome'] },
   { name: 'WebKit mobile', use: devices['iPhone 13'] },
+  ...(process.env.TCL_TEST_FIREFOX === '1' ? [{ name: 'Firefox', use: devices['Desktop Firefox'] }] : []),
 ];
 export default defineConfig({
   testDir: 'tests/browser',

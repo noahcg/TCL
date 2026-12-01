@@ -1,0 +1,18 @@
+/* Skin and diagram marks live inside each declarative shadow root. Educational
+   layout declarations follow this stylesheet, from the same source as the panels. */
+:host { display:block; font:400 1rem/1.45 var(--sans); color:var(--lab-ink); background:var(--lab-paper); text-align:start; overflow-wrap:normal }
+*,*::before,*::after { box-sizing:border-box }
+.sample { display:flow-root }
+h1,h2,h3,p,ul { margin:0 }
+h1,h2 { color:inherit; font:550 1.5em/1.08 var(--serif); letter-spacing:-.025em }
+h1 { font-size:1.85em }
+p { line-height:1.45 }
+p + p,h1 + p,h2 + p { margin-block-start:.4em }
+a { color:var(--lab-accent); text-decoration:underline; text-underline-offset:.18em }
+input,textarea,button,.account,.empty-state-action { background:var(--lab-paper); color:var(--lab-ink); font:inherit; border:1px solid var(--lab-line); border-radius:.35rem; padding:.45em .7em; max-inline-size:100%; opacity:1; -webkit-text-fill-color:currentColor }
+input::placeholder { color:var(--lab-secondary); opacity:1 }
+textarea { min-block-size:4rem; resize:none }
+button,.account,.empty-state-action { font-weight:600; font-size:.9em; align-content:center }
+button:last-child,.account,.empty-state-action { background:var(--lab-dark); color:var(--lab-light); border-color:var(--lab-dark) }
+label { color:var(--lab-secondary); font-size:.88em; font-weight:600 }
+:focus-visible { outline:3px solid var(--lab-accent); outline-offset:-3px }
