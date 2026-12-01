@@ -7,9 +7,11 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
 import { createAdminServer } from '../../src/admin/server.mjs';
+import { demoArticles, readFeature } from '../../src/build/homepage-feature.mjs';
 
 const testStudio = test.extend({
-  studio: async ({}, use) => {
+  authoredFlow: [false, { option: true }],
+  studio: async ({ authoredFlow }, use) => {
     const root = await mkdtemp(join(tmpdir(), 'tcl-board-'));
     const draft = { id: randomUUID(), ideaId: randomUUID(), type: 'quick-win', slug: 'a-draft-css-tip',
       title: 'A draft CSS tip', summary: 'A useful draft.', body: '```css\np { color: green; }\n```',
@@ -34,9 +36,23 @@ const testStudio = test.extend({
     await writeFile(join(root, '.tcl-admin/state.json'), JSON.stringify({ version: 1, scans: [],
       drafts: [draft, article, quickWin], releases: [submittedRelease, readyRelease] }));
     let failPublication = false;
-    const server = await createAdminServer({ root, homepageBuilder: async () => {}, apiKey: 'test-only', inventoryLoader: () => loadContent(),
-      publisher: async () => { if (failPublication) throw new Error('Publication failed for this test.'); },
-      livePreparer: async () => {}, liveSubmitter: async release => {
+    const authored = { title:'Authored layout guide', type:'article', slug:'authored-layout-guide',
+      authoredFile:'article-authored-layout-guide.json', path:'/articles/authored-layout-guide/', status:'draft' };
+    const inventory = (await loadContent()).map(item => ({ ...item, authoredFile:undefined }));
+    const server = await createAdminServer({ root, homepageBuilder: async () => {}, apiKey: 'test-only',
+      inventoryLoader: async () => authoredFlow ? [...inventory, authored] : inventory,
+      publisher: async draft => {
+        if (failPublication) throw new Error('Publication failed for this test.');
+        if (draft.authored) {
+          expect(draft.savedFile).toBe(authored.authoredFile);
+          authored.status = 'published';
+          authored.date = '2026-12-01';
+        }
+      },
+      livePreparer: async draft => {
+        expect(draft.id).toBe(authored.path);
+        return { ...readyRelease, id:randomUUID(), draftId:draft.id, title:authored.title, slug:authored.slug, type:authored.type };
+      }, liveSubmitter: async release => {
         release.status = 'submitted';
         release.submittedAt = release.createdAt;
       } });
@@ -50,6 +66,25 @@ const testStudio = test.extend({
       await rm(root, { recursive: true, force: true });
     }
   },
+});
+
+testStudio.describe('file-authored publication', () => {
+  testStudio.use({ authoredFlow:true });
+  testStudio('adds the saved article and opens the live approval dialog', async ({ page, studio }) => {
+    await page.goto(studio.url);
+    await page.getByRole('button', { name: 'Drafts 2', exact:true }).click();
+    const card = page.locator('.draft-card').filter({ hasText:'Authored layout guide' });
+    await expect(card.getByRole('link',{ name:'Preview draft' })).toHaveAttribute('href','/admin/draft-preview/articles/authored-layout-guide/');
+    await card.getByRole('button',{ name:'Add to local site' }).press('Enter');
+    await expect(page.getByRole('button',{ name:'Published 3', exact:true })).toHaveAttribute('aria-pressed','true');
+    await expect(card.getByRole('link',{ name:'View local preview' })).toHaveAttribute('href','/articles/authored-layout-guide/');
+    await card.getByRole('button',{ name:'Review live publication' }).click();
+    const review = page.getByRole('dialog',{name:'Review live publication'});
+    await expect(review).toContainText('Authored layout guide');
+    await expect(review.getByRole('button',{name:'Approve & publish live'})).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await expect(review).toBeHidden();
+  });
 });
 
 testStudio('published content leaves Drafts, has its own counts and filters, and stays separated after reload', async ({ page, studio }) => {
@@ -322,7 +357,8 @@ testStudio('homepage dashboard edits, pins and persists the curated rotation', a
 testStudio('homepage notebook covers the article collection, filters and reflows accessibly', async ({ page, studio }, testInfo) => {
   await page.goto(studio.url);
   const panel = page.locator('.homepage-panel');
-  await expect(page.locator('#homepage-ready-count')).toContainText('18 working demos');
+  const { features } = await readFeature();
+  await expect(page.locator('#homepage-ready-count')).toHaveText(`${Object.keys(features).length} working demos available`);
   await expect(page.locator('#homepage-form')).toBeHidden();
   await page.evaluate(() => document.fonts.ready);
   await panel.screenshot({ path: testInfo.outputPath('homepage-overview.png') });
@@ -380,8 +416,10 @@ testStudio('month-by-month scheduling fills unused articles once and persists cl
   await expect(page.locator('[data-home-month]')).toHaveCount(18);
   await page.getByRole('button', { name: 'Fill unused articles', exact: true }).click();
   const selected = await page.locator('[data-home-month]').evaluateAll(fields => fields.map(field=>field.value).filter(Boolean));
-  expect(selected.length).toBe(15);
-  expect(new Set(selected).size).toBe(15);
+  const unusedArticles = new Set(Object.values(demoArticles));
+  unusedArticles.delete('container-query-units');
+  expect(selected).toHaveLength(Math.min(17,unusedArticles.size));
+  expect(new Set(selected.map(id=>demoArticles[id])).size).toBe(selected.length);
   await panel.screenshot({path:testInfo.outputPath('article-schedule.png')});
   expect(selected).not.toContain('container-queries');
   expect(selected).not.toContain('fluid-type');

@@ -3,6 +3,7 @@ import { promisify } from 'node:util';
 import { open, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { atomicWrite } from './store.mjs';
+import { checkedRecord } from '../build/content.mjs';
 import { generateArticleImage } from '../build/image-generation.mjs';
 import { imageIsCurrent, readMediaCatalog, saveArticleImage, validateArticleImage, mediaCatalogFile } from '../build/article-media.mjs';
 
@@ -26,11 +27,17 @@ async function ensureArticleArtwork(draft, apiKey) {
 }
 
 export async function publishDraft(draft, { root, apiKey, build = buildSite, prepareArtwork = ensureArticleArtwork }) {
+  if (!['article', 'quick-win'].includes(draft.type) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(draft.slug)
+    || draft.savedFile !== `${draft.type}-${draft.slug}.json`) throw new Error('Choose a saved content file.');
   const file = join(root, 'content/authored', draft.savedFile);
   const originalText = await readFile(file, 'utf8');
   const original = JSON.parse(originalText);
-  if (original.status !== 'draft' || original.adminDraftId !== draft.id) throw new Error('The content file changed. Review it before publishing.');
-  if (draft.type === 'article') await prepareArtwork(draft, apiKey);
+  const ownerMatches = draft.authored ? original.adminDraftId == null : original.adminDraftId === draft.id;
+  if (original.status !== 'draft' || original.type !== draft.type || original.slug !== draft.slug || !ownerMatches) {
+    throw new Error('The content file changed. Review it before publishing.');
+  }
+  const record = checkedRecord(original);
+  if (record.type === 'article') await prepareArtwork(record, apiKey);
   if (await readFile(file, 'utf8') !== originalText) throw new Error('The draft was edited while preparing artwork. Review it before publishing.');
   const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const published = { ...original, status: 'published', date };

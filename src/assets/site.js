@@ -230,7 +230,7 @@ function resultGroup(title, items, reference) {
 
 // Article actions stay local until the reader explicitly chooses Share or Copy link.
 for (const actions of document.querySelectorAll('[data-article-url]')) {
-  const url = new URL(actions.dataset.articleUrl, location.origin).href;
+  const url = new URL(actions.dataset.shareUrl || actions.dataset.articleUrl, location.origin).href;
   const status = actions.querySelector('[role="status"]');
   const bookmark = actions.querySelector('[data-article-action="bookmark"]');
   const disclosure = actions.querySelector('details');

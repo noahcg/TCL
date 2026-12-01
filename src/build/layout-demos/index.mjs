@@ -98,10 +98,20 @@ function controlsPanel(spec, controls) {
   </div>`;
 }
 
+export function patternThumbnail(id) {
+  const spec = registry.get(id);
+  return `<div class="lab-thumb" inert aria-hidden="true"><div>${host(id,fillSlots(spec.html,defaults(spec)))}</div></div>`;
+}
+
+export const hasLiveDemos = ids => ids.some(id => {
+  const spec = registry.get(id);
+  return spec && (spec.width || spec.height || spec.controls?.length);
+});
+
 function patternIndex(index) {
   return `<nav class="lab-index" aria-label="${e(index.title)}">${index.entries.map(({demo,anchor},i)=>{
     const spec = registry.get(demo);
-    return `<a href="#${e(anchor)}"><div class="lab-thumb" inert aria-hidden="true"><div>${host(demo,fillSlots(spec.html,defaults(spec)))}</div></div><span><small>${String(i+1).padStart(2,'0')}</small>${e(spec.title)}</span></a>`;
+    return `<a href="#${e(anchor)}">${patternThumbnail(demo)}<span><small>${String(i+1).padStart(2,'0')}</small>${e(spec.title)}</span></a>`;
   }).join('')}</nav>`;
 }
 

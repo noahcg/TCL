@@ -27,8 +27,15 @@ for (const [id, demo] of Object.entries(articleDemos)) {
     const workbench = page.locator('.article-demo');
     await expect(workbench).toBeVisible();
     expect(await page.locator('.css-in-action-code pre').textContent()).toBe(demo.css);
-    await expect(page.getByRole('link', { name:'Read the full breakdown' })).toHaveAttribute('href', `/articles/${id}/`);
-    if (id === 'specificity') {
+    const breakdown = page.getByRole('link', { name:'Read the full breakdown' });
+    if (articles.some(article=>article.slug===id)) await expect(breakdown).toHaveAttribute('href', `/articles/${id}/`);
+    else await expect(breakdown).toHaveCount(0);
+    if (id === 'flexbox-real-world-layouts') {
+      const cards = page.locator('.ad-flexbox-lines');
+      await expect(cards).toHaveCSS('flex-wrap','wrap');
+      await page.getByLabel('Allow cards to wrap').uncheck();
+      await expect(cards).toHaveCSS('flex-wrap','nowrap');
+    } else if (id === 'specificity') {
       await page.getByLabel('Enable the ID rule').check();
       await expect(page.locator('.ad-id-winner')).toBeVisible();
       expect(await page.locator('#ad-invitation').evaluate(el=>getComputedStyle(el).borderColor)).toBe('rgb(32, 55, 43)');

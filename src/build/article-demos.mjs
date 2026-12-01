@@ -157,6 +157,34 @@ export const articleDemos = {
     support: 'text-box-trim: trim-both',
     fallback: 'Both specimens retain their original line boxes in this browser. The article’s older property name needs editorial review.',
   },
+  'flexbox-real-world-layouts': {
+    help: 'Toggle wrapping to see the same cards share one scrollable line or move onto additional lines.',
+    result: 'Cards preserve their preferred width and form another line when they run out of space.',
+    fallback: 'Cards wrap by default. The checkbox changes wrapping in browsers that support :has().',
+    support: 'selector(:has(*))',
+    html: `${check('ad-flex-wrap','Allow cards to wrap',true)}<div class="ad-flexbox-lines" tabindex="0" role="region" aria-label="Flexbox wrapping example">${['Articles', 'Quick Wins', 'Resources', 'Guides', 'Patterns'].map(label=>`<span>${label}</span>`).join('')}</div>`,
+    css: `.ad-flexbox-lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  max-inline-size: 30rem;
+  overflow-x: auto;
+}
+
+.ad-flexbox-lines > span {
+  flex: 0 0 min(100%, 9rem);
+  padding: .75rem;
+  background: #e7ecdf;
+}
+
+.ad-flexbox-real-world-layouts:has(#ad-flex-wrap:not(:checked)) .ad-flexbox-lines {
+  flex-wrap: nowrap;
+}
+
+@supports not selector(:has(*)) {
+  .ad-flexbox-real-world-layouts .ad-control { display: none; }
+}`,
+  },
   'flex-safe': {
     help: 'Add more invitations, then choose safe centering. Overflow should begin where the first item stays reachable.',
     html: `${check('ad-safe','Use safe centering',true)}${check('ad-more-items','Add more invitations')}<div class="ad-flex-row" tabindex="0" role="region" aria-label="Scrollable alignment comparison">${Array.from({length:7},(_,i)=>`<span${i>2?' class="ad-extra"':''}>Idea ${i+1}</span>`).join('')}</div>`,

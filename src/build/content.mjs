@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 import { markersIn } from './layout-demos/registry.mjs';
+import { compileGuide } from './visual-guides.mjs';
 import { marked } from 'marked';
 import { parseFragment } from 'parse5';
 import sanitize from 'sanitize-html';
@@ -139,7 +140,10 @@ export function checkedRecord(input) {
   for (const { startOffset, endOffset, title } of demos.toReversed()) {
     searchable = searchable.slice(0,startOffset) + escapeHtml(title) + searchable.slice(endOffset);
   }
-  return { ...entry, html, demoIds:demos.map(demo=>demo.id), searchText:htmlText(searchable), codeBlocks:signature(html).code.length };
+  const record = { ...entry, html, demoIds:demos.map(demo=>demo.id), searchText:htmlText(searchable), codeBlocks:signature(html).code.length };
+  delete record.guide;
+  if (entry.visualGuide != null) record.guide = compileGuide(record);
+  return record;
 }
 
 function inspectCapture(bundle) {
@@ -226,7 +230,8 @@ export async function loadContent(bundle = null, { includeUnpublished = false } 
   const { records } = validateSnapshot(bundle);
 
   for (const filename of (await readdir(authoredFolder)).filter(name => name.endsWith('.json')).sort()) {
-    records.push(checkedRecord(JSON.parse(await readFile(new URL(filename, authoredFolder), 'utf8'))));
+    const record = checkedRecord(JSON.parse(await readFile(new URL(filename, authoredFolder), 'utf8')));
+    records.push({ ...record, authoredFile: filename });
   }
   comparePaths(records);
   return includeUnpublished ? records : records.filter(record => record.status === 'published');

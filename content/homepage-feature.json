@@ -86,6 +86,13 @@
       "demoTitle": "See the space around the letters",
       "demoDescription": "The trimmed specimen sits flush with its intended text edges while the untrimmed line box remains visible alongside it."
     },
+    "flexbox-real-world-layouts": {
+      "topic": "Flexbox wrapping",
+      "headline": "When cards run out of room",
+      "explanation": "Toggle wrapping to compare a single scrollable row with multiple lines of cards.",
+      "demoTitle": "Make room for another line",
+      "demoDescription": "Flexbox starts another line when the remaining items no longer fit."
+    },
     "flex-safe": {
       "topic": "Safe flex alignment",
       "headline": "A welcome that never slips out of reach",

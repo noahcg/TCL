@@ -35,6 +35,8 @@ Review the local preview with **View local site**, then use **Review live public
 
 **Drafts** contains only items that have not been added to the site. After a successful **Add to local site**, the item moves to **Published**, with the newest publication first. Its status distinguishes **Added to local site** from **Sent for live deployment**. Published items remain available there for reading, local preview, and reviewing or tracking a live publication. A failed publication stays in Drafts.
 
+For a file-authored article or Quick Win, use **Preview draft** and **Add to local site** on its card. Continue editing its JSON file in `content/authored/`. Local publication keeps the authored fields and changes the status and date. The card then appears in **Published** with **View local preview** and **Review live publication**.
+
 ## Approve and publish live
 
 After **Add to local site** completes, choose **Review live publication** on the draft card or inside its editor. The studio creates an isolated release from your current committed `main`, adds just the selected content and its artwork, and runs `npm run verify` against that exact candidate. It merges only that article’s image-catalog entry; other pending articles and unrelated local edits stay out of the release.
@@ -44,6 +46,15 @@ The review shows the destination repository and branch, the checked commit, the 
 Approval adds the release commit to your local `main` while preserving other staged edits and working files, then pushes it to `origin` and finally the `vercel` remote. Vercel’s existing Git integration handles the production deployment. The studio reports **Sent for live deployment** and links to the commit’s deployment checks; submission does not mean the hosted build has already finished. Set `TCL_SITE_URL` to your production HTTPS origin to also get an **Open live page** link. The manual [deployment workflow](deployment.md) remains available.
 
 This uses your existing local Git identity and GitHub HTTPS/SSH authentication; no Vercel API token is needed. Both remote `main` branches must match your local `main` before preparation. The default production remote is `vercel`; override it with `TCL_LIVE_REMOTE` if needed. Embedded credentials in remote URLs are rejected. Git operations do not force-push, merge conflicting history, or collect browser credentials. If a push stops partway through, review and retry the same release: completed pushes are detected and reused. The checked release is retained in ignored `.tcl-admin/releases/` for review and retry.
+
+For a Visual Guide, the committed production base must already support all of its routes. Land the shared guide code with the article still a draft on the production branch, then prepare the locally published article as its own reviewed release. Studio checks that the release builds the guide’s child routes before offering approval.
+
+### File-authored publishing review
+
+- Scope covers authored Drafts and Published cards, the local build job and the existing live-review dialog. The cards reuse Studio's established controls, typography and palette under DD-01, DD-02 and DD-12. The Flexbox draft card in the request is the baseline. Desktop and phone captures are in `artifacts/authored-publication/`.
+- Chromium and mobile WebKit exercised keyboard activation, the move to Published, the preview link and the live approval gate. Local Git fixtures exercised release scope and rejected a guide release with missing routes. A real local Studio run added Flexbox and verified that all 19 routes returned 200. The live review reported that this checkout must be on `main`.
+- Full verification passed with the guide added locally, including 61 unit tests, 240 browser tests, and the production build and SEO checks. A disposable draft-base build passed verification and excluded the guide from production output.
+- Native Electron window chrome and manual screen-reader behavior were outside this check. The live deployment remains pending production-branch integration and release approval.
 
 Research history and working drafts persist in ignored `.tcl-admin/state.json`. These files stay on this computer and are not a cross-device CMS. Saved content and generated article artwork live in the normal source folders for Git review. Back up `.tcl-admin/` separately if you want to retain research history.
 

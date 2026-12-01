@@ -195,15 +195,15 @@
     },
     "flexbox-real-world-layouts": {
       "title": "CSS Flexbox: A Visual Guide to Real-World Layouts",
-      "sourceHash": "bb20e5779e35b3169a05c1dae0d98f261351747aa53c3756ff9efbb0dc9a3d8e",
-      "path": "/assets/articles/flexbox-real-world-layouts-844801cdc8da1ce4.jpg",
+      "sourceHash": "86e6a544faf33f9c7a2df68713069db9d85bef986b1c17ae26fd02faa884f6d6",
+      "path": "/assets/articles/flexbox-real-world-layouts-d81e5d807b39b204.jpg",
       "width": 1200,
       "height": 630,
       "type": "image/jpeg",
-      "alt": "Cream, olive and orange ceramic tiles of different widths align in two rows on brass rails inside a green tray.",
-      "sha256": "844801cdc8da1ce460322524bd25ef2cad388700e6560d836b3990185ca86c5a",
+      "alt": "Cream, olive and burnt-orange ceramic tiles of different widths arranged in two rows on green plaster, with open space at the end of the second row.",
+      "sha256": "d81e5d807b39b2041802c5e0f510a9f75d5154a333acc26706613478eb0a51e1",
       "generatedBy": "ChatGPT ImageGen",
-      "prompt": "Use case: stylized-concept. Create a landscape 1.90:1 original editorial cover image for The Cascade Lounge's CSS Flexbox visual guide. A tactile mid-century modern industrial-design still life demonstrating alignment, flexible widths and wrapping. On a dark walnut tabletop, a low forest-green rectangular ceramic tray with slim inset parallel brass rails contains three aligned cream, olive and burnt-orange ceramic blocks of clearly unequal widths but matching height. A fourth warm cream block and a smaller orange tile align together on a second inset rail below, visually suggesting items wrapping onto a second row. One coherent object, clean gaps and finely resolved material detail, slightly elevated three-quarter camera, understated design-magazine photography, warm raking window light, plaster and matte glazed ceramic, soft shadows. Frame the entire tray comfortably inside the center of a very wide crop with breathing room on all sides. Dark deep green background and warm amber highlights. No typography, no letters or digits, no screens, no watermark."
+      "prompt": "Use case: stylized-concept. Create an original 2:1 horizontal editorial cover for The Cascade Lounge's CSS Flexbox visual guide. Tight near-overhead studio photograph of an architectural material study: two parallel lines of substantial hand-glazed rectangular ceramic blocks in different widths, arranged directly on matte dark forest-green plaster. The first line fits three blocks with evenly spaced seams; the second has two and visibly open space at the right, suggesting wrapping and free space. An elegant composition of warm ivory, muted olive and burnt orange, with olive-green surroundings. Raking afternoon sunlight, subtle glaze and clay texture, crisp readable silhouettes, disciplined geometry and softer shadows. Fill the frame with the arrangement while keeping all blocks inside the central 80% for a wide crop. No tray, rails, tabletop props, lettering, numerals, arrows, logos, or watermark."
     }
   }
 }

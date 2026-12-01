@@ -1,0 +1,143 @@
+.visual-guide { --guide-paper: var(--paper); --guide-text: var(--ink); --guide-rule: var(--rule); --guide-accent: #853e1c }
+.visual-guide .interior-paper { padding-block-start: clamp(1.5rem, 3vw, 2.5rem) }
+.visual-guide .article-layout { padding-block-start: clamp(1.5rem, 3vw, 3rem) }
+.visual-guide .prose > :first-child { margin-block-start: 0 }
+
+@media screen {
+  .visual-guide .interior-article-lead {
+    min-block-size: 0;
+    padding-block: clamp(1.25rem, 2.5vw, 2.25rem) clamp(2rem, 4.5vw, 4rem);
+  }
+  .visual-guide .article-hero-grid {
+    align-items: center;
+    gap: clamp(1.25rem, 3.2vw, 3.5rem);
+    margin-block-start: clamp(1.15rem, 2.4vw, 2.25rem);
+  }
+  .visual-guide .article-hero-copy { padding-block-start: 0 }
+  .visual-guide .article-hero-copy h1 {
+    max-inline-size: 24ch;
+    font-size: clamp(2.125rem, 1rem + 2.8vw, 3.625rem);
+    line-height: 1;
+    text-wrap: balance;
+  }
+  .visual-guide .article-hero-copy > .interior-deck {
+    max-inline-size: 45ch;
+    margin-block-start: .9rem;
+    font-size: clamp(1rem, .84rem + .5vw, 1.25rem);
+  }
+  .visual-guide .article-hero-meta { margin-block-start: 1rem }
+  .visual-guide .article-hero-meta > .entry-meta { font-size: .875rem }
+}
+@media screen and (min-width: 48rem) {
+  .visual-guide .has-cover .article-hero-grid { grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr) }
+}
+@media screen and (min-width: 52rem) {
+  .visual-guide .article-title-phrase { display: inline-block; max-inline-size: 100% }
+}
+
+@media (width < 64rem) {
+  .visual-guide .article-layout.with-contents { row-gap: 1.5rem }
+}
+
+.guide-lead {
+  max-inline-size: var(--hero-max);
+  margin-inline: auto;
+  padding: clamp(1rem, 3vw, 2rem) var(--paper-inset) clamp(1.5rem, 4vw, 3rem);
+  color: var(--interior-cream);
+  overflow-wrap: anywhere;
+}
+.guide-lead h1 {
+  margin-block-start: .7rem;
+  font-size: clamp(2.45rem, 4.5vw, 4rem);
+  line-height: 1.03;
+  max-inline-size: 28ch;
+}
+.guide-lead p { max-inline-size: 60ch; margin: .7rem 0 0; font-size: 1.1rem }
+.guide-breadcrumbs ol, .guide-nav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.guide-breadcrumbs ol { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .65rem; font-size: .9rem }
+.guide-breadcrumbs li + li { position: relative; padding-inline-start: .95rem }
+.guide-breadcrumbs li + li::before { content: '›' / ''; position: absolute; inset-inline-start: 0; color: var(--amber) }
+.guide-breadcrumbs a { display: inline-block; min-block-size: 1.5rem; color: inherit; text-underline-offset: .2em }
+.guide-lead :focus-visible { outline-color: var(--amber) }
+.guide-meta { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-block-start: .75rem; font-size: .9rem }
+
+.guide-bar {
+  position: relative;
+  z-index: 2;
+  margin-inline: var(--paper-inset);
+  color: var(--guide-text);
+  background: var(--guide-paper);
+  border-block-end: 1px solid var(--guide-rule);
+}
+.guide-nav { overflow-x: auto; scrollbar-width: thin; overscroll-behavior-inline: contain }
+.guide-nav ul { display: flex; gap: clamp(.65rem, 2vw, 2.25rem); min-inline-size: max-content }
+.guide-nav a {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.875rem;
+  padding: .4rem .2rem .3rem;
+  border-block-end: 3px solid transparent;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+.guide-nav a:hover { color: var(--guide-accent); text-decoration: underline; text-underline-offset: .2em }
+.guide-nav a[aria-current] { color: var(--guide-accent); border-block-end-color: currentColor }
+.guide-nav a:focus-visible { outline: 3px solid var(--guide-accent); outline-offset: -3px }
+.guide-scroll-hint { display: none; margin: 0; padding: .2rem; font-size: .75rem }
+@media (max-width: 36rem) {
+  .guide-bar:not([data-fit]) .guide-scroll-hint { display: block }
+}
+.guide-bar[data-overflow] .guide-scroll-hint { display: block }
+
+/* The site masthead scrolls normally. Reserve only the guide bar's height. */
+@media (min-height: 32rem) {
+  html:has(.visual-guide) { scroll-padding-block-start: var(--guide-bar-size, 4.75rem) }
+  .guide-bar { position: sticky; inset-block-start: 0 }
+}
+@media (min-height: 32rem) and (min-width: 64rem) {
+  .visual-guide .contents {
+    inset-block-start: calc(var(--guide-bar-size, 4.75rem) + 1rem);
+    max-block-size: calc(100dvh - var(--guide-bar-size, 4.75rem) - 2rem);
+  }
+}
+
+.guide-legacy { margin-inline: var(--paper-inset) }
+.guide-legacy a { display: none }
+.guide-legacy a:target { display: inline-block; margin-block: .5rem; min-block-size: 1.5rem }
+.visual-guide .contents-subheading a { padding-inline-start: 1rem }
+
+.prose .guide-pattern-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 0 1.25rem;
+  padding: 0;
+  margin-block: .5rem 1.75rem;
+  list-style: none;
+}
+.prose .guide-pattern-list li { min-inline-size: 0; margin-block-start: 0 }
+.guide-pattern-list a { height: 100%; border: 0; border-block-start: 1px solid var(--lab-line); background: transparent }
+.guide-pattern-list a > span { display: block; padding: .25rem 0 }
+.guide-pattern-list .lab-thumb { margin-block: .6rem }
+.guide-pattern-list .guide-pattern-name { font: 600 1.25rem/1.2 var(--serif) }
+.guide-pattern-list .guide-pattern-description { font: 400 .875rem/1.45 var(--sans); color: var(--lab-secondary); padding-block-end: .9rem }
+.guide-pattern-list a:hover .guide-pattern-description { text-decoration: none }
+
+@media (prefers-color-scheme: dark) {
+  .visual-guide { --guide-paper: #203329; --guide-text: #fbefdb; --guide-rule: #8d927b; --guide-accent: #f4bb87 }
+  .guide-pattern-list { background: var(--guide-paper); padding-inline: .6rem }
+}
+@media (forced-colors: active) {
+  .visual-guide { --guide-paper: Canvas; --guide-text: CanvasText; --guide-rule: CanvasText; --guide-accent: LinkText }
+  .guide-lead { color: CanvasText }
+  .guide-nav a { color: LinkText }
+  .guide-nav a:focus-visible, .guide-lead :focus-visible { outline-color: Highlight }
+}
+@media print {
+  .guide-bar, .guide-legacy { display: none }
+  .guide-lead { color: #000 }
+}

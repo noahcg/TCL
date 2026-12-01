@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { loadContent } from '../../src/build/content.mjs';
+import { parse } from 'parse5';
+import { loadContent, nodeText, walk } from '../../src/build/content.mjs';
 
 const published = await loadContent();
 const articles = published.filter(entry => entry.type === 'article').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
@@ -318,13 +319,17 @@ test('legacy demo has keyboard controls and a reported state', async ({ page }) 
 
 test('every indexed TCL slug serves a distinct direct route', async ({ request }) => {
   const index = await (await request.get('/search-index.json')).json();
+  const guideHeadings = new Map(articles.flatMap(entry => (entry.guide?.pages || []).map(view => [
+    view.path, view.path === entry.path ? entry.title : view.label || view.title,
+  ])));
   expect(new Set(index.content.map(item => item.url)).size).toBe(index.content.length);
   for (const { url, title } of index.content) {
     const response = await request.get(url);
     expect(response.status(), url).toBe(200);
-    const escaped = title.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
     const html = await response.text();
-    expect(html, url).toContain(`<h1 id="article-title">${escaped}</h1>`);
+    const headings = walk(parse(html)).filter(node=>node.tagName==='h1');
+    expect(headings.map(nodeText),url).toEqual([guideHeadings.get(url) || title]);
+    expect(headings[0].attrs).toContainEqual({ name:'id', value:'article-title' });
     expect(html, url).not.toMatch(/watercooler/i);
     expect(html, url).toContain('class="masthead-search"');
     expect(html, url).toContain('class="site-footer"');

@@ -2,13 +2,48 @@
 
 ## Review the Flexbox draft
 
-Use Node 22 and run `npm run admin`. Open the Studio URL printed in the terminal, select **Drafts**, then **Preview draft** on *CSS Flexbox: A Visual Guide to Real-World Layouts*. The private route is `/admin/draft-preview/articles/flexbox-real-world-layouts/`. An already-running desktop Studio loads server changes when restarted.
+Use Node 22 and run `npm run admin`. In Studio, use **Drafts → Preview draft** while the guide is a draft. Its private route is `/admin/draft-preview/articles/flexbox-real-world-layouts/`. After adding it to the local site, use **Published → View local preview** to open the guide. An already-running desktop Studio loads server changes when restarted.
 
-The source of record is `content/authored/article-flexbox-real-world-layouts.json`. Edit its Markdown body or metadata there. The draft-page handler reads the saved record on each request. Restart Studio after changing first-party renderers and rebuild after changing shared site assets. Studio-managed drafts also have an inline formatting preview that labels registered demos and a full-page preview for the saved version.
+The source of record is `content/authored/article-flexbox-real-world-layouts.json`. Edit its Markdown body, guide sections and metadata there. The draft-page handler reads the saved record on each request. Open all nineteen views through the same Studio draft card using the guide navigation. Restart Studio after changing first-party renderers and rebuild after changing shared site assets. Studio-managed drafts also have an inline formatting preview that labels registered demos.
 
 The full-page preview uses the article shell, heading navigation, highlighter and code-copy controls used for publication. It has a draft label, no-store caching and a noindex directive. Current cataloged artwork appears in the hero and is served from the private draft route. The public build filters by publication status before generating routes, search, feeds and sitemaps. A site containing only ordinary published articles also omits the layout-demo assets.
 
-After editorial approval, use the file-authored publication workflow. Set the approved date and status on the record, add the slug to the Responsive CSS Layout reading path in `content/seo/topics.json`, and confirm its cataloged hero/share artwork is current. The search title and description are already in `content/seo/metadata.json`. Review the local build before authorizing a separate release. [Authoring](authoring.md) · [Article artwork](article-images.md) · [Deployment](deployment.md)
+After editorial approval, choose **Add to local site** on the authored draft card. Studio records the publication date and rebuilds the local site. Use **View local preview** and then **Review live publication** from the Published card. The production base must already support the guide’s routes. The search title and description are in `content/seo/metadata.json`. [Editorial Studio](editorial-studio.md) · [Article artwork](article-images.md) · [Deployment](deployment.md)
+
+## Visual Guide format
+
+A Visual Guide is an authored Markdown article with optional `visualGuide.sections` metadata. Use one file, title, author, cover and publication status. The compiler slices rendered Markdown at explicit top-level heading IDs. This keeps the body in one editable document and lets each route render just its own slice. Normal articles continue through the conventional article template.
+
+### Flexbox route inventory
+
+All public paths start with `/articles/flexbox-real-world-layouts/`. In Studio, prepend `/admin/draft-preview` to the whole path.
+
+| Section or pattern category | Suffixes |
+| --- | --- |
+| Fundamentals | Original article path with no suffix |
+| Layout Patterns | `patterns/` |
+| Navigation & Controls | `patterns/navigation-header/`, `patterns/search-toolbar/`, `patterns/action-bars/`, `patterns/tags-and-chips/` |
+| Content & Collections | `patterns/equal-width-cards/`, `patterns/card-actions/`, `patterns/media-objects/`, `patterns/dashboard-panels/` |
+| Page & Application Layouts | `patterns/sidebar/`, `patterns/application-shell/`, `patterns/split-screen/` |
+| Forms & Interface States | `patterns/responsive-forms/`, `patterns/dialogs/`, `patterns/empty-states/` |
+| Deep Dive | `deep-dive/` |
+| Troubleshooting and accessibility | `troubleshooting/` |
+| Cheat Sheet and further reading | `cheat-sheet/` |
+
+### Register a future guide
+
+1. Add `visualGuide.sections` to an authored Markdown article. Start with `{ "slug": "", "label": "Fundamentals" }` for the original article URL. For each subsequent section, supply a unique lowercase `slug`, a navigation `label`, an `anchor` that matches a top-level heading ID, a page `title`, and a unique search `summary`. List sections in body order. The final section runs to the end of the body.
+2. Put standalone demonstration markers in the Markdown and register their code and preview skins in the existing Layout Lab registry. For an optional pattern index, register an index with `{ demo, anchor }` entries. Supply that identifier as the section’s `indexDemo`, place its marker in the section introduction, and add `categories` with a `title` and a `patterns` array. Each pattern defines a distinct `slug`, its registered heading `anchor`, a unique `summary`, and optional `seoTitle` and `accessibility` notes. Cover every registered pattern exactly once. The category order controls browsing and the source heading order determines body boundaries.
+3. Put each pattern’s short description first, then its specimen and supporting explanation. Keep guidance about responsive behavior, common mistakes and accessibility close to that specimen. Pattern thumbnails use the inert default sample. Use explicit IDs for headings that should remain bookmarkable after edits.
+4. Check the draft and every section URL in Studio before approving the parent record for publication. A future guide reuses the compiler and shell without changes to the collection navigation.
+
+### Rendering, publishing and accessibility
+
+- `src/build/visual-guides.mjs` validates the route definitions and partitions the original HTML. `detailRoutes()` in `src/build/pages.mjs` renders the same route data for the static build and private Studio preview.
+- The main section is the original article hero. Secondary routes share a compact header and breadcrumbs. Native links drive navigation and browser history. Layout Patterns remains marked as the current location on a pattern page, where the breadcrumb identifies the exact page. Local contents use actual headings. Legacy fragments on the original URL direct readers to the new anchor, with a real link at the fragment target when scripting is disabled.
+- The guide bar scrolls horizontally when its links exceed the available width. It sticks only when viewport height leaves room for reading, tracks its height for anchor and focus clearance, and uses native link focus and history. Check hover, focus, active underlines, theme contrast, reduced motion and reflow at 320 CSS px and zoom.
+- The static build expands routes only from published records. The archive, topic links, related reading and Atom still identify the parent article. The sitemap and search index include substantive child pages once the parent is published. Each route has a self-canonical URL and separate metadata. Structured data represents the parent as the editorial article, the pattern index as a collection, and its independently addressable pages as parts of the parent. The existing page-view integration uses these URLs. Published bookmarks share the parent identity, while share actions use the current route.
+- The pattern index provides static thumbnails without live models or the Lab script. Other pages render only their own figures and load the Lab interaction script only for live controls. Shared Lab styles, static source disclosures and selectable code serve no-script readers.
 
 ## Author a demo
 
@@ -120,3 +155,22 @@ Changed files include `src/layout-lab/{lab.css,lab.js,sample.css,flexbox.css}`, 
 | Computed styles and accessibility | Chromium, WebKit and Firefox inspected the rendered corners, including inside shadow roots, at 320, 390, 768 and 1440 CSS px. The only nonzero element radii belonged to avatars and tag links. All 43 measured select indicators occupied 14px boxes with an approximately 14px logical end inset and were vertically centered in light, dark and RTL checks. The select retains keyboard focus and the decorative indicator leaves clearance for the selected text. Chromium emulation verified the native forced-colors fallback. Visible control targets met the 24px minimum, with no page-level overflow at the audited widths or in the 200% text test. |
 | Function and verification | The repository verification passed content, build, SEO, 59 unit tests and 234 browser tests. The Flexbox guide passed separately in Firefox. Tested native selection, slider and preset measurements, Reset, source synchronization, copy success and clipboard denial, and no-script source access. A separate Firefox homepage style-query check failed in both the committed baseline and the working tree. |
 | Remaining coverage | Physical Windows high-contrast rendering and manual screen-reader testing remain open. |
+
+### Multi-page Visual Guide review
+
+| Checklist area | Evidence and result |
+| --- | --- |
+| Scope and brand | Reviewed Fundamentals, the categorized pattern index, a pattern detail, Deep Dive, Troubleshooting and Cheat Sheet. The guide uses the existing cream reading paper, dark stage, type system, square Lab controls and protected article hero. DD-01, DD-02, DD-04, DD-08, DD-11 and DD-12 apply. The new layout addresses the reading length and leaves the author’s Markdown byte-for-byte intact. |
+| Before and after | The single-page Flexbox captures in `artifacts/flexbox-refinement/` are the baseline. The multi-page gallery in `artifacts/visual-guide/` records the five primary routes and a pattern at 320, 390, 768, 1024 and 1440 CSS px. Breadcrumb wrapping and pattern row alignment were refined after reviewing the first captures. |
+| Routing and behavior | Exercised all 19 draft routes, invalid children, history, scroll restoration, refresh, mobile overflow, native keyboard links, active parent and child states, focus and anchors. Verified legacy links and static source without JavaScript, copy of live CSS, all fourteen standalone snippets, all six troubleshooting fixes and preset synchronization. |
+| Accessibility | Tested light and dark, RTL, text spacing, focus, sticky offsets and short viewports. Native Chromium zoom at 200% and 400% retained reflow and kept the active link in view. At 400%, RTL, forced colors and text spacing also passed together. Scoped WCAG-tagged axe scans passed on the five sections and a pattern. Manual screen-reader and physical-device evaluation remain open. |
+| Test suites | Node 22 verification passed 60 unit tests and 236 Chromium and mobile WebKit tests. The separate Firefox guide suite passed all 10 tests. |
+| Publication and release gate | The working article stays a private draft. A disposable production build with the parent status set to published generated 19 canonical sitemap and search entries, one guide Atom entry, 61 indexable pages overall, and zero orphaned pages or broken internal links. |
+
+Created `src/build/visual-guides.mjs` and `src/assets/visual-guide.{css,js}`. Updated the Flexbox authored record, `scripts/build.mjs`, `src/admin/server.mjs`, `src/assets/site.js`, `src/build/{content,pages,seo}.mjs`, `src/build/layout-demos/index.mjs`, the Flexbox browser and unit tests, and this document.
+
+### Flexbox hero review
+
+The Fundamentals hero uses a shorter display summary, a smaller balanced headline and a wider image column at desktop widths. The title and reading metadata retain their existing semantics. The new ImageGen cover uses two rows of glazed ceramic on forest-green plaster to suggest wrapping and free space. The media catalog records its prompt, provenance, alternative text, dimensions and checksum. The cover follows DD-01, DD-02 and DD-04 and leaves the guide's draft publication status intact.
+
+Compared the baseline in `artifacts/visual-guide/` with the updated hero in `artifacts/flexbox-hero/`. Chromium checks at 320, 390, 768, 1024 and 1440 CSS px verified that the image loaded at 1200×630 and the document fit the viewport. The guide suite checked the draft cover and WCAG-tagged rules in Chromium and mobile WebKit.

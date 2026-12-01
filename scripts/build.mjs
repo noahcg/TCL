@@ -7,7 +7,7 @@ import { loadContent, sourceUrl } from '../src/build/content.mjs';
 import { buildEnvironment } from '../src/build/environment.mjs';
 import { loadArticleImages } from '../src/build/article-media.mjs';
 import { loadHomeShareImage } from '../src/build/site-media.mjs';
-import { articlesPage, detail, home, notFound, page, quickPage, resourcesPage, searchPage, topicsPage, topicPage } from '../src/build/pages.mjs';
+import { articlesPage, detailRoutes, home, notFound, page, quickPage, resourcesPage, searchPage, topicsPage, topicPage } from '../src/build/pages.mjs';
 
 import { topics, topicPath, topicEntries, seoMetadata, sitemapXml, atomFeed } from '../src/build/seo.mjs';
 
@@ -25,7 +25,7 @@ const resources = byType('resource');
 
 const homeShareImage = await loadHomeShareImage();
 
-const labelsForBreadcrumb = type => ({article:'CSS Articles','quick-win':'CSS Quick Wins',resource:'CSS Resources'})[type];
+const details = content.flatMap(entry => detailRoutes(entry,content));
 const routes = [
   { path: '/', body: home(articles), homepage: true, image: homeShareImage },
   { path: '/articles/', title: 'Articles', body: articlesPage(articles), items:articles },
@@ -35,9 +35,7 @@ const routes = [
   ...topics.map(topic => ({ path:topicPath(topic), title:topic.title, intro:topic.description, body:topicPage(topic,content), items:topicEntries(topic,content), breadcrumbs:[{title:'CSS Topics',path:'/topics/'},{title:topic.title,path:topicPath(topic)}] })),
   { path: '/search/', title: 'Search', body: searchPage(), noIndex: true },
   { path: null, title: 'Page not found', body: notFound(), noIndex: true },
-  ...content.map(entry => ({ path: entry.path, title: entry.title, intro: entry.summary, body: detail(entry, content), entry,
-    breadcrumbs:[{title:labelsForBreadcrumb(entry.type),path:`/${entry.path.split('/')[1]}/`},{title:entry.title,path:entry.path}],
-    image: entry.image, article: entry.type === 'article' ? entry : null })),
+  ...details,
 ];
 
 const reference = new Map();
@@ -56,10 +54,13 @@ for (const [group, kind] of Object.entries(mdnGroups)) {
 }
 const labels = { article: 'Article', 'quick-win': 'Quick Win', resource: 'Resource' };
 const index = {
-  content: content.map(entry => ({
-    title: entry.title, type: labels[entry.type], url: entry.path, summary: seoMetadata(entry.path, entry.title, entry.summary, entry).description,
-    text: [entry.searchText, seoMetadata(entry.path,entry.title,entry.summary,entry).title, ...entry.tags].join(' '),
-  })),
+  content: details.map(({ path, title, intro, entry, guideParent, guideView }) => {
+    const seo = seoMetadata(path,title,intro,entry);
+    return {
+      title, type:guideView ? 'Visual Guide' : labels[entry.type], url:path, summary:seo.description,
+      text:[guideView?.searchText ?? entry.searchText, seo.title, ...(entry || guideParent).tags].join(' '),
+    };
+  }),
   reference: [...reference.values()],
 };
 

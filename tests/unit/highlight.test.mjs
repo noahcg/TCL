@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { parseFragment } from 'parse5';
 import { loadContent, nodeText, walk } from '../../src/build/content.mjs';
 import { highlightCodeBlocks } from '../../src/build/highlight.mjs';
-import { detail } from '../../src/build/pages.mjs';
+import { detailRoutes } from '../../src/build/pages.mjs';
 
 const panels = html => walk(parseFragment(html)).filter(node => node.tagName === 'pre');
 
@@ -11,7 +11,9 @@ test('Highlighting preserves every published article snippet exactly', async () 
   let count = 0;
   for (const entry of (await loadContent()).filter(entry => entry.type === 'article')) {
     const before = panels(entry.html);
-    const after = panels(detail(entry));
+    const after = detailRoutes(entry).flatMap(route => panels(route.body))
+      .filter(pre => !entry.demoIds.length || pre.parentNode.attrs?.some(attr =>
+        attr.name === 'class' && attr.value.split(' ').includes('lab-article-source')));
     assert.deepEqual(after.map(nodeText), before.map(nodeText), entry.slug);
     assert.ok(after.every(pre => pre.childNodes.some(node => node.tagName === 'code')), entry.slug);
     count += after.length;

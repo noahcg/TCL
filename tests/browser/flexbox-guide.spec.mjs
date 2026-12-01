@@ -22,7 +22,10 @@ const test = base.extend({studio:[async ({},use)=>{
   finally { await new Promise(resolve=>server.close(resolve)); await rm(root,{recursive:true,force:true}); }
 },{scope:'worker'}]});
 const demo = (page,id)=>page.locator(`figure[data-demo="${id}"]`);
-const open = (page,studio)=>page.goto(studio+'/admin/draft-preview'+path);
+const open = (page,studio,suffix='')=>page.goto(studio+'/admin/draft-preview'+path+suffix);
+const source = (await loadContent(null,{includeUnpublished:true})).find(entry=>entry.path===path);
+const sections = source.guide.sections.map(section=>section.path.slice(path.length));
+const patterns = source.guide.pages.filter(view=>view.sectionPath).map(view=>view.path.slice(path.length));
 test('Studio discovers the authored draft and the public site excludes it', async({page,studio,request})=>{
   await page.goto(studio+'/admin/');
   await page.getByRole('button',{name:/^Drafts/}).click();
@@ -43,19 +46,71 @@ test('Studio discovers the authored draft and the public site excludes it', asyn
   expect((await request.get('/assets/layout-lab/lab.js')).status()).toBe(published.some(entry=>entry.demoIds.length) ? 200 : 404);
   const search = await (await request.get('/search-index.json')).json();
   expect(search.content.some(item=>item.url===path)).toBe(isPublic);
-  expect(await page.locator('.contents li a').count()).toBe(7);
-  const jump = page.getByRole('link',{name:/14 Centered empty states/});
-  await jump.focus();
-  await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/#layout-empty$/);
+  for (const suffix of [...sections,...patterns]) {
+    expect((await request.get(path+suffix)).status()).toBe(isPublic ? 200 : 404);
+    const draft = await request.get(studio+'/admin/draft-preview'+path+suffix);
+    expect(draft.status()).toBe(200);
+    expect(draft.headers()['x-robots-tag']).toContain('noindex');
+    expect(draft.headers()['cache-control']).toBe('no-store');
+    expect(search.content.some(item=>item.url===path+suffix)).toBe(isPublic);
+  }
+  expect((await request.get(studio+'/admin/draft-preview'+path+'patterns/missing/')).status()).toBe(404);
+  expect(await page.locator('.contents li a').count()).toBe(5);
+  await open(page,studio,'#layout-empty');
+  await expect(page).toHaveURL(/patterns\/empty-states\/#layout-empty$/);
   expect(await page.locator('main').count()).toBe(1);
+});
+
+test('guide navigation uses document routes and keeps the active link visible', async({page,studio})=>{
+  await page.setViewportSize({width:320,height:800});
+  await open(page,studio);
+  const nav = page.getByRole('navigation',{name:'Visual guide sections'});
+  await expect(nav.getByRole('link',{name:'Fundamentals'})).toHaveAttribute('aria-current','page');
+  const patternsLink = nav.getByRole('link',{name:'Layout Patterns'});
+  await patternsLink.focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/patterns\/$/);
+  await expect(page.locator('.guide-pattern-list > li > a')).toHaveCount(14);
+  await expect(page.locator('.layout-demo, script[src$="/lab.js"]')).toHaveCount(0);
+  const toolbar = page.getByRole('link',{name:/Search and filter toolbar/});
+  await toolbar.scrollIntoViewIfNeeded();
+  const indexScroll = await page.evaluate(()=>scrollY);
+  await toolbar.click();
+  await expect(page).toHaveURL(/patterns\/search-toolbar\/$/);
+  await expect(patternsLink).toHaveAttribute('aria-current','location');
+  await expect(page.getByRole('navigation',{name:'Breadcrumb'}).locator('[aria-current="page"]')).toHaveText('Search and filter toolbar');
+  await expect(page.locator('.layout-demo')).toHaveCount(1);
+  await page.goBack();
+  await expect(page).toHaveURL(/patterns\/$/);
+  await expect.poll(async()=>Math.abs(await page.evaluate(()=>scrollY) - indexScroll)).toBeLessThan(100);
+  await page.goForward();
+  await expect(page).toHaveURL(/patterns\/search-toolbar\/$/);
+  await page.reload();
+  await expect(page.locator('h1')).toHaveText('Search and filter toolbar');
+  await open(page,studio,'cheat-sheet/#recipe-center');
+  const current = nav.getByRole('link',{name:'Cheat Sheet'});
+  await expect(current).toHaveAttribute('aria-current','page');
+  await expect.poll(async()=>{
+    const bar = await nav.boundingBox();
+    const link = await current.boundingBox();
+    return link.x >= bar.x - 1 && link.x + link.width <= bar.x + bar.width + 1;
+  }).toBe(true);
+  await expect(page.locator('.guide-bar')).toHaveCSS('position','sticky');
+  const anchor = page.locator('#recipe-center');
+  await expect.poll(async()=>{
+    const bar = await page.locator('.guide-bar').boundingBox();
+    return (await anchor.boundingBox()).y >= bar.y + bar.height - 1;
+  }).toBe(true);
+  await page.setViewportSize({width:320,height:400});
+  await expect(page.locator('.guide-bar')).toHaveCSS('position','relative');
 });
 test('every option, width preset, source panel and reset stays synchronized',async({page,studio})=>{
   const errors=[];
   page.on('pageerror',err=>errors.push(err.message));
-  await open(page,studio);
-  await expect(page.locator('[data-demo="flex-navigation"] [data-reset]')).toBeVisible();
-  const issues = await page.evaluate(()=>{
+  for (const suffix of ['', ...patterns, 'deep-dive/', 'troubleshooting/', 'cheat-sheet/']) {
+    await open(page,studio,suffix);
+    if (await page.locator('.lab-model').count()) await page.locator('.lab-controls:visible').first().waitFor();
+    const issues = await page.evaluate(()=>{
     const issues=[];
     function check(ok,message) { if (!ok) issues.push(message); }
     for (const figure of document.querySelectorAll('figure[data-demo]')) {
@@ -99,7 +154,9 @@ test('every option, width preset, source panel and reset stays synchronized',asy
     }
     return issues;
   });
-  expect(issues).toEqual([]);
+    expect(issues,suffix).toEqual([]);
+  }
+  await open(page,studio,'patterns/action-bars/');
   const group=demo(page,'flex-actions');
   await group.getByLabel('Action grouping').selectOption('1');
   await expect(group.locator('.sample .delete-action')).toHaveText('Delete');
@@ -109,7 +166,7 @@ test('every option, width preset, source panel and reset stays synchronized',asy
 });
 test('Flexbox dimensions, wrapping, height fallback and independent resizing',async({page,studio})=>{
   await page.setViewportSize({width:1600,height:1000});
-  await open(page,studio);
+  await open(page,studio,'deep-dive/');
   const grow=demo(page,'flex-grow'), shrink=demo(page,'flex-shrink');
   const size=async el=>(await el.boundingBox()).width;
   expect(await size(grow.locator('.item-a'))).toBeCloseTo(286.67,0);
@@ -118,6 +175,7 @@ test('Flexbox dimensions, wrapping, height fallback and independent resizing',as
   await shrink.getByLabel('B starting basis').selectOption('1');
   expect(await size(shrink.locator('.item-a'))).toBeCloseTo(187.5,1);
   expect(await size(shrink.locator('.item-b'))).toBeCloseTo(112.5,1);
+  await open(page,studio,'patterns/equal-width-cards/');
   const cards=demo(page,'flex-equal-cards');
   const tops=()=>cards.locator('.card').evaluateAll(els=>new Set(els.map(el=>el.offsetTop)).size);
   await cards.getByRole('button',{name:'Wide',exact:true}).click();
@@ -126,6 +184,7 @@ test('Flexbox dimensions, wrapping, height fallback and independent resizing',as
   expect(await tops()).toBe(2);
   await cards.getByRole('button',{name:'Narrow',exact:true}).click();
   expect(await tops()).toBe(3);
+  await open(page,studio,'patterns/dialogs/');
   const dialog=demo(page,'flex-dialog');
   await dialog.getByLabel('Body content').selectOption('1');
   await expect(dialog.locator('.dialog-body')).toHaveCSS('overflow-y','auto');
@@ -133,6 +192,7 @@ test('Flexbox dimensions, wrapping, height fallback and independent resizing',as
   await page.keyboard.press('Home');
   await expect(dialog.locator('.dialog-body')).toHaveCSS('overflow-y','visible');
   expect(await dialog.locator('.dialog').evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(true);
+  await open(page,studio,'troubleshooting/');
   const logical=demo(page,'flex-logical');
   const positions=await logical.locator('.account').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().left));
   expect(positions[0]).toBeGreaterThan(positions[1]);
@@ -143,7 +203,7 @@ test('the narrow growth slider reports settled item widths without moving focus'
   const time = new Date('2026-12-01T12:00:00Z');
   await page.clock.install({ time });
   await page.clock.pauseAt(new Date(time.getTime() + 1000));
-  await open(page, studio);
+  await open(page, studio,'deep-dive/');
   const example = demo(page, 'flex-grow');
   const slider = example.getByRole('slider', { name: 'Preview width' });
   const readout = example.locator('.lab-readout');
@@ -204,14 +264,20 @@ test('static preview retains real layouts, code and anchors without scripting',a
   const context=await browser.newContext({javaScriptEnabled:false,viewport:{width:320,height:800}});
   try {
     const page=await context.newPage();
-    await open(page,studio);
-    await expect(page.locator('.lab-index > a')).toHaveCount(14);
+    await open(page,studio,'#layout-navigation');
+    await page.getByRole('link',{name:/Continue to Layout 01/}).click();
+    await expect(page).toHaveURL(/patterns\/navigation-header\/#layout-navigation$/);
+    await page.getByRole('link',{name:'Back to Layout Patterns'}).click();
+    await expect(page.locator('.guide-pattern-list > li > a')).toHaveCount(14);
+    await page.getByRole('link',{name:/Website navigation header/}).click();
     await expect(page.locator('.lab-controls:visible')).toHaveCount(0);
     await expect(demo(page,'flex-navigation').locator('.site-header')).toHaveCSS('display','flex');
-    await expect(demo(page,'flex-grow').locator('.item-a')).toHaveCSS('flex-grow','2');
     const nav = demo(page,'flex-navigation');
     await nav.getByText('Anatomy',{exact:true}).click();
     await expect(nav.locator('.site-nav')).toHaveCSS('outline-style','dashed');
+    await open(page,studio,'deep-dive/');
+    await expect(demo(page,'flex-grow').locator('.item-a')).toHaveCSS('flex-grow','2');
+    await open(page,studio,'cheat-sheet/');
     const recipe=demo(page,'recipe-center');
     await recipe.locator('summary').click();
     await expect(recipe.locator('pre')).toContainText('justify-content: center');
@@ -223,13 +289,17 @@ test('WCAG checks, 320px reflow, text spacing, RTL and color schemes',async({pag
   await page.setViewportSize({width:info.project.name.includes('mobile')?320:1440,height:900});
   const scheme=info.project.name.includes('mobile')?'dark':'light';
   await page.emulateMedia({colorScheme:scheme,reducedMotion:'reduce'});
-  await open(page,studio);
-  const audit=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();
-  expect(audit.violations.map(v=>({id:v.id,targets:v.nodes.slice(0,4).map(n=>n.target)}))).toEqual([]);
+  for (const suffix of [...sections,patterns[0]]) {
+    await open(page,studio,suffix);
+    const audit=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();
+    expect(audit.violations.map(v=>({id:v.id,targets:v.nodes.slice(0,4).map(n=>n.target)})),suffix).toEqual([]);
+  }
   await page.setViewportSize({width:320,height:800});
+  await open(page,studio,'cheat-sheet/');
   const cheatSheet = page.locator('.table-scroll').filter({has:page.getByRole('columnheader',{name:'Common values',exact:true})}).first();
   expect(await cheatSheet.evaluate(el=>el.scrollWidth>el.clientWidth)).toBe(true);
   expect(await cheatSheet.locator('tbody tr').first().evaluate(row=>row.getBoundingClientRect().height)).toBeLessThan(180);
+  await open(page,studio,'patterns/navigation-header/');
   await page.evaluate(()=>{
     document.documentElement.dir='rtl';
     const spacing = new CSSStyleSheet();
@@ -247,11 +317,14 @@ test('WCAG checks, 320px reflow, text spacing, RTL and color schemes',async({pag
   expect(await control.evaluate(el=>el.matches(':focus-visible'))).toBe(true);
 });
 test('the fourteen copied HTML and CSS examples work in standalone documents',async({page,studio,browser})=>{
-  await open(page,studio);
-  const samples=await page.locator('.layout-demo:has([data-language="html"])').evaluateAll(figures=>figures.map(figure=>({
-    html:figure.querySelector('[data-language="html"] pre').textContent,
-    css:figure.querySelector('[data-language="css"] pre').textContent,
-  })));
+  const samples=[];
+  for (const suffix of patterns) {
+    await open(page,studio,suffix);
+    samples.push(await page.locator('.layout-demo:has([data-language="html"])').evaluate(figure=>({
+      html:figure.querySelector('[data-language="html"] pre').textContent,
+      css:figure.querySelector('[data-language="css"] pre').textContent,
+    })));
+  }
   expect(samples).toHaveLength(14);
   const standalone=await browser.newPage();
   try {
@@ -268,7 +341,7 @@ test('the fourteen copied HTML and CSS examples work in standalone documents',as
 });
 test('all six troubleshooting corrections change real layout',async({page,studio})=>{
   await page.setViewportSize({width:1440,height:900});
-  await open(page,studio);
+  await open(page,studio,'troubleshooting/');
   const checks=[
     ['minimum','.flex-item',el=>el.getBoundingClientRect().width,'smaller'],
     ['icon','.icon',el=>el.getBoundingClientRect().width,'larger'],
