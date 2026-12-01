@@ -363,7 +363,7 @@ th { background:var(--soft) }
 .articles-detail .article-hero-copy h1 { letter-spacing:-.013em }
 .article-hero-copy { padding-top:3.125vw; min-width:0 }
 .article-hero-copy h1 { font-size:clamp(2.8rem,4.6875vw,4.5rem); font-weight:600; line-height:.96; letter-spacing:-.025em; max-width:25ch }
-.article-cover { width:100%; aspect-ratio:1200 / 630; align-self:center; object-fit:cover; border:2px solid var(--interior-cream); border-radius:2.08vw }
+.article-cover { width:100%; aspect-ratio:1200 / 630; align-self:center; object-fit:cover; border:2px solid var(--interior-cream); border-radius:8px }
 .article-hero-copy > .interior-deck { margin-top:1.15rem }
 .article-hero-meta { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem; margin-top:2.5rem }
 .article-hero-meta > .entry-meta { flex:1 1 17rem }
@@ -448,7 +448,7 @@ th { background:var(--soft) }
   .article-breadcrumbs { font-size:.875rem }
   .has-cover .article-hero-grid { grid-template-columns:minmax(0,1fr) }
   .article-hero-copy h1 { font-size:2.75rem; line-height:1.04 }
-  .article-cover { max-width:24rem; border-radius:1.5rem }
+  .article-cover { max-width:24rem }
   .article-hero-meta { margin-top:1.5rem }
   .article-actions-status { right:auto; left:0 }
   .quick-hero-meta { gap:1rem; font-size:1rem }
@@ -630,6 +630,12 @@ th { background:var(--soft) }
   .interior-page,.utility-page { --art-height:44rem }
   .page-art { background-size:auto var(--art-height); background-position:82% top }
 }
+/* Shade the guide's tablet text area while letting the artwork show at the outer edge. */
+@media (45rem < width <= 64rem) {
+  .responsive-layout-page .page-art {
+    background-image:linear-gradient(90deg,color-mix(in srgb,var(--stage-ink) 72%,transparent) 82%,transparent),var(--interior-art);
+  }
+}
 @media(max-width:63.999rem) {
   .interior-page .article-layout.with-contents { grid-template-columns:minmax(0,1fr); gap:2rem }
   .contents { position:static; max-height:none; overflow:visible; padding:0 0 1rem; border-right:0; border-bottom:1px solid #d7c6a9 }
@@ -663,6 +669,7 @@ th { background:var(--soft) }
 .prose table code { white-space:nowrap }
 .prose table th:first-child,.prose table td:first-child { min-width:4.5rem }
 .code-block { border:1px solid #49604c; border-radius:.9rem }
+.articles-detail .prose .code-block:not(.layout-demo .code-block) { border-radius:4px }
 .code-toolbar { padding:.55rem .75rem .25rem }
 .copy { min-height:36px; border-radius:.45rem }
 /* A warm, readable palette tuned to the existing deep-green code panels. */

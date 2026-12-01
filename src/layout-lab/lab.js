@@ -20,6 +20,8 @@ function initialize(figure) {
   const htmlCode = figure.querySelector('[data-language="html"] code');
   const slots = Array.from(figure.querySelectorAll('[data-slot]'));
   const readout = controls.querySelector('.lab-readout');
+  const status = controls.querySelector('[data-status]');
+  const announceItemWidths = figure.dataset.demo === 'flex-grow';
   const original = document.createElement('template');
   const copy = document.createElement('div');
   copy.append(...Array.from(sample.childNodes,node=>node.cloneNode(true)));
@@ -31,6 +33,9 @@ function initialize(figure) {
   let activeKey = initialKey;
   let desiredWidth = model.width;
   let currentCSS = null;
+  let itemWidths;
+  let widthsBeforeInput;
+  let widthAnnouncement;
   const sheet = new CSSStyleSheet();
 
   function measure() {
@@ -47,7 +52,7 @@ function initialize(figure) {
     if (height) parts.push(`${px(viewport.getBoundingClientRect().height)} px high`);
     if (width) width.setAttribute('aria-valuetext',`${measured} CSS pixels`);
     if (height) height.setAttribute('aria-valuetext',height.value+' CSS pixels');
-    inspections[model.inspector]?.(sample,measured,parts);
+    itemWidths = inspections[model.inspector]?.(sample,measured,parts);
     readout.textContent = parts.join(' · ');
   }
   function update() {
@@ -76,9 +81,26 @@ function initialize(figure) {
     if (height) viewport.style.blockSize = height.value+'px';
     measure();
   }
+  function cancelWidthAnnouncement() {
+    clearTimeout(widthAnnouncement);
+    widthsBeforeInput = undefined;
+  }
+
   controls.addEventListener('input',event=>{
+    const previousWidths = itemWidths;
     if (event.target===width) desiredWidth = Number(width.value);
     update();
+    if (!announceItemWidths) return;
+    if (event.target!==width) {
+      cancelWidthAnnouncement();
+    } else if (itemWidths!==previousWidths) {
+      widthsBeforeInput ??= previousWidths;
+      clearTimeout(widthAnnouncement);
+      widthAnnouncement = setTimeout(() => {
+        if (itemWidths!==widthsBeforeInput && itemWidths!==status.textContent) status.textContent = itemWidths;
+        widthsBeforeInput = undefined;
+      },350);
+    }
   });
   controls.addEventListener('click',event=>{
     const button = event.target.closest('button');
@@ -93,8 +115,9 @@ function initialize(figure) {
       const presets = max > 560 ? [280,560,max] : [min,Math.round((min+max)/2),max];
       desiredWidth = presets[Number(button.dataset.preset)];
     } else return;
+    if (announceItemWidths) cancelWidthAnnouncement();
     update();
-    controls.querySelector('[data-status]').textContent = (button.hasAttribute('data-reset')?'Reset. ':'')+readout.textContent;
+    status.textContent = (button.hasAttribute('data-reset')?'Reset. ':'')+readout.textContent;
   });
   update();
   observers.set(stage,measure);

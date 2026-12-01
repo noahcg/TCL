@@ -92,6 +92,7 @@ export function page({ path, title, intro, body, siteUrl, robots, homepage = fal
   const imageUrl = siteUrl && image ? new URL(image.path, siteUrl).href : null;
   const interior = interiorVariant(path);
   const collection = ['/articles/', '/quick-wins/', '/resources/'].includes(path) ? ' collection-page' : '';
+  const guideClass = path === '/topics/responsive-layout/' ? ' responsive-layout-page' : '';
   const stageArt = interior && (interior === 'articles-index' ? 'articles' : interior === 'resources-index' ? 'resources' : interior.startsWith('quick') ? 'quick-win' : 'article');
   return `<!doctype html>
 <html lang="en" prefix="og: https://ogp.me/ns# article: https://ogp.me/ns/article#">
@@ -139,7 +140,7 @@ ${usesDemos(entry) ? '<link rel="stylesheet" href="/assets/layout-lab/lab.css"><
 <script type="module" src="/assets/site.js"></script>
 ${analytics || gaMeasurementId ? `<script type="module" src="/assets/analytics.js"${analytics ? ' data-vercel="true"' : ''}${gaMeasurementId ? ` data-ga-measurement-id="${e(gaMeasurementId)}"` : ''}></script>` : ''}
 </head>
-<body class="site-page ${homepage ? 'home-page' : interior ? `interior-page ${interior}${collection}` : 'utility-page'}">
+<body class="site-page ${homepage ? 'home-page' : interior ? `interior-page ${interior}${collection}${guideClass}` : 'utility-page'}">
 <a class="skip" href="#main-content">Skip to content</a>
 ${!homepage ? '<div class="page-art" aria-hidden="true"></div>' : ''}
 ${masthead(path)}

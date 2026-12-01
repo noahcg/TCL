@@ -4,24 +4,50 @@ const check = (id, text, checked = false) => `<label class="ad-control"><input t
 const sample = (text = 'A little room for good ideas.') => `<div class="ad-sample">${text}</div>`;
 export const articleDemos = {
   'scroll-state': {
-    help: 'Scroll the reading panel. Its heading stays nearby; supported browsers label it when stuck.',
-    html: `<div class="ad-scroll" tabindex="0" role="region" aria-label="Scrollable reading example"><p>Scroll a little to reach the chapter.</p><h4><span>A quiet corner</span><span class="ad-stuck"> · Reading now</span></h4>${Array.from({length:6},(_,i)=>`<p>A little space for idea ${i+1}. Keep reading, and notice how the heading stays within reach.</p>`).join('')}</div>`,
-    css: `.ad-scroll { max-block-size: 16rem; overflow: auto; }
-
-.ad-scroll h4 {
-  position: sticky;
-  top: 0;
-  container-name: reading-heading;
+    help: 'Swipe the shelf or focus it and use the arrow keys.',
+    html: `<label class="ad-control ad-snap-toggle"><input type="checkbox" id="ad-snap-highlight" checked><span>Highlight the snapped card</span></label>
+      <div class="ad-shelf" tabindex="0" role="region" aria-label="Scrollable CSS reading shelf">
+        ${[
+          ['Layout', 'Container query units', 'Size a component relative to the space it actually has.'],
+          ['Interaction', 'Scroll snap', 'Give a scrollable list natural places to come to rest.'],
+          ['Style', 'Color mixing', 'Blend colors in a color space you choose.'],
+        ].map(([topic, title, description]) => `<div class="ad-shelf-card"><div class="ad-shelf-entry"><span class="ad-shelf-topic">${topic}</span><h4>${title}</h4><p>${description}</p><span class="ad-snap-label">Snapped into place</span></div></div>`).join('')}
+      </div>`,
+    css: `.ad-shelf-card {
+  container-name: shelf-card;
   container-type: scroll-state;
+  scroll-snap-align: center;
+  flex: 0 0 var(--card-width);
 }
 
-.ad-scroll .ad-stuck { display: none; }
+.ad-shelf-card:first-child { scroll-snap-align: start; }
+.ad-shelf-card:last-child { scroll-snap-align: end; }
 
-@container reading-heading scroll-state(stuck: top) {
-  .ad-stuck { display: inline; }
+.ad-shelf-entry { border: 2px solid #bca17c; }
+.ad-snap-label { visibility: hidden; }
+
+@container shelf-card scroll-state(snapped: x) {
+  .ad-scroll-state:has(#ad-snap-highlight:checked) .ad-shelf-entry {
+    border-color: #a3440c;
+  }
+  .ad-scroll-state:has(#ad-snap-highlight:checked) .ad-snap-label {
+    visibility: visible;
+  }
+}
+
+.ad-shelf {
+  --card-width: clamp(42%, 30rem, 82%);
+  display: flex;
+  gap: .75rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+
+@supports not (container-type: scroll-state) {
+  .ad-scroll-state .ad-snap-toggle { display: none; }
 }`,
     support: 'container-type: scroll-state',
-    fallback: 'Sticky headings and native scrolling still work here. This browser does not support the extra scroll-state label.',
+    fallback: 'The cards still snap into place. The highlight requires scroll-state query support.',
   },
   specificity: {
     help: 'Enable a class rule, an ID rule, or both. The stronger selector determines the invitation’s border and message.',
@@ -245,7 +271,7 @@ export const articleDemos = {
 };
 
 const effects = {
-  'scroll-state': 'The chapter heading stays visible. In supporting browsers, a Reading now label appears while it is stuck to the top edge.',
+  'scroll-state': 'When a card snaps into place, a scroll-state query highlights it and shows a “Snapped into place” label.',
   specificity: 'The invitation border and winner label reveal which of the two competing selectors wins.',
   'page-transitions': 'The collection changes into a reading preview, with a shared named view and a native transition when supported.',
   'modern-resets': 'The box changes how it accounts for padding and borders; heading margins and the native control font adopt a minimal baseline.',
@@ -273,9 +299,6 @@ export const demoStyles = `
 .article-demo .ad-fallback { font-size:.875rem; border-top:1px solid #b4b799; padding-top:1rem; }
 .article-demo input[type=range] { inline-size:min(100%,28rem); padding:0; accent-color:#a3440c; min-height:44px; }
 .article-demo .ad-specificity-target,.article-demo .ad-style-card,.article-demo .ad-grid-card,.article-demo .ad-selector-card,.article-demo .ad-discrete-note,.article-demo .ad-page-view,.article-demo .ad-layer-standard,.article-demo .ad-layer-reversed { padding:1.5rem; background:#fff9eb; border-radius:.6rem; }
-.article-demo .ad-scroll { padding:1rem; background:#fff9eb; }
-.article-demo .ad-scroll h4 { background:#e7ecdf; padding:1rem; }
-.article-demo .ad-scroll p { padding-block:1rem; }
 .article-demo .ad-reset-frame { overflow:auto; padding:1rem; background:#e7ecdf; }
 .article-demo .ad-reset-box h4 { margin-block:1.33em; }
 .article-demo .ad-reset-box button { font:13px Arial,sans-serif; }

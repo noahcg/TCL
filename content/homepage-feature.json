@@ -32,10 +32,10 @@
     },
     "scroll-state": {
       "topic": "Scroll state",
-      "headline": "A reading room that knows where you are",
-      "explanation": "Scroll the reading panel. Its heading stays nearby; supported browsers label it when stuck.",
-      "demoTitle": "A reading room that knows where you are",
-      "demoDescription": "The chapter heading stays visible. In supporting browsers, a Reading now label appears while it is stuck to the top edge."
+      "headline": "Which card snapped into place?",
+      "explanation": "Scroll snap sets where the shelf comes to rest. A scroll-state query lets CSS see which card snapped there and style its contents.",
+      "demoTitle": "Which card snapped into place?",
+      "demoDescription": "A scroll-state query highlights the card that snaps into place."
     },
     "specificity": {
       "topic": "CSS specificity",

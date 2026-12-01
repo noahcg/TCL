@@ -44,7 +44,7 @@ export function cssInAction(articles, { config = homepageConfig, date = new Date
     </header>
     <div class="css-in-action-intro">
       <div><p class="css-in-action-topic">${e(current.topic)}</p><h3>${e(current.headline)}</h3></div>
-      <div class="css-in-action-story"><p>${e(current.explanation)}</p><p>${example ? 'Try the controls below and see the CSS respond.' : 'Explore the details by adjusting the space around the card.'}</p>
+      <div class="css-in-action-story"><p>${e(current.explanation)}</p>${selected.id === 'scroll-state' ? '' : `<p>${example ? 'Try the controls below and see the CSS respond.' : 'Explore the details by adjusting the space around the card.'}</p>`}
         ${article ? `<a class="css-in-action-article" href="${e(article.path)}">Read the full breakdown</a>` : ''}
       </div>
     </div>

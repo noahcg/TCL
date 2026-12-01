@@ -134,6 +134,54 @@ test('Flexbox dimensions, wrapping, height fallback and independent resizing',as
   const positions=await logical.locator('.account').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().left));
   expect(positions[0]).toBeGreaterThan(positions[1]);
 });
+
+test('the narrow growth slider reports settled item widths without moving focus', async ({ page, studio }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const time = new Date('2026-12-01T12:00:00Z');
+  await page.clock.install({ time });
+  await page.clock.pauseAt(new Date(time.getTime() + 1000));
+  await open(page, studio);
+  const example = demo(page, 'flex-grow');
+  const slider = example.getByRole('slider', { name: 'Preview width' });
+  const readout = example.locator('.lab-readout');
+  const status = example.locator('.lab-controls').getByRole('status');
+  await expect(status).toBeEmpty();
+  await status.evaluate(el => {
+    window.itemWidthAnnouncements = [];
+    new MutationObserver(() => window.itemWidthAnnouncements.push(el.textContent)).observe(el, { childList: true });
+  });
+
+  await slider.press('Home');
+  await expect(readout).toContainText('A: 100 → 75 px');
+  await page.clock.runFor(200);
+  await slider.press('ArrowRight');
+  await page.clock.runFor(200);
+  await expect(status).toBeEmpty();
+  await slider.press('ArrowRight');
+  await expect(readout).toContainText('B: 100 → 76 px');
+  await page.clock.runFor(350);
+
+  const summary = 'Item A is 76 CSS pixels wide. Item B is 76 CSS pixels wide.';
+  await expect(status).toHaveText(summary);
+  await expect(slider).toHaveAttribute('aria-valuetext', '162 CSS pixels');
+  await expect(slider).toBeFocused();
+
+  await slider.press('ArrowRight');
+  await slider.press('ArrowLeft');
+  await page.clock.runFor(350);
+  expect(await page.evaluate(() => window.itemWidthAnnouncements)).toEqual([summary]);
+
+  await slider.press('Home');
+  await example.getByRole('button', { name: 'Narrow', exact: true }).press('Enter');
+  await page.clock.runFor(350);
+  await expect(status).toHaveText(await readout.textContent());
+
+  await slider.press('End');
+  await example.getByRole('button', { name: 'Reset', exact: true }).press('Enter');
+  await page.clock.runFor(350);
+  await expect(status).toHaveText('Reset. ' + await readout.textContent());
+});
+
 test('copy uses the active CSS and announces success',async({page,studio,browserName,context})=>{
   if (browserName==='chromium') await context.grantPermissions(['clipboard-read','clipboard-write'],{origin:studio});
   await open(page,studio);

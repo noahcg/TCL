@@ -19,6 +19,12 @@ const testStudio = test.extend({
       title: 'Published article', publishedAt: '2026-01-01T12:00:00.000Z' };
     const quickWin = { ...draft, id: randomUUID(), slug: 'published-css-tip', title: 'Published CSS tip',
       publishedAt: '2026-01-02T12:00:00.000Z' };
+    const submittedRelease = { id: randomUUID(), draftId: article.id, status: 'submitted',
+      title: article.title, type: article.type, slug: article.slug, commit: 'a'.repeat(40),
+      createdAt: article.publishedAt, submittedAt: article.publishedAt, checks: 'Passed',
+      config: { repository: 'test/lounge', branch: 'main' }, files: [], diff: '', pushed: [] };
+    const readyRelease = { ...submittedRelease, id: randomUUID(), draftId: quickWin.id, status: 'ready',
+      title: quickWin.title, type: quickWin.type, slug: quickWin.slug, submittedAt: null };
     await mkdir(join(root, '.tcl-admin'));
     await mkdir(join(root, 'content'));
     const homepageConfig = { ...JSON.parse(await readFile('content/homepage-feature.json','utf8')), mode:'monthly', startMonth:'2026-11', pinned:'container-queries', queue:['container-queries','fluid-type','aspect-ratio'], schedule:{}, usedDemos:['container-queries'], usedArticles:['container-query-units'] };
@@ -26,18 +32,18 @@ const testStudio = test.extend({
     await writeFile(join(root, 'content/homepage-feature.json'), JSON.stringify(homepageConfig));
     await symlink(join(process.cwd(), 'dist'), join(root, 'dist'));
     await writeFile(join(root, '.tcl-admin/state.json'), JSON.stringify({ version: 1, scans: [],
-      drafts: [draft, article, quickWin], releases: [{ id: randomUUID(), draftId: article.id, status: 'submitted',
-        title: article.title, type: article.type, slug: article.slug, commit: 'a'.repeat(40),
-        createdAt: article.publishedAt, submittedAt: article.publishedAt, checks: 'Passed',
-        config: { repository: 'test/lounge', branch: 'main' }, files: [], diff: '', pushed: [] }] }));
+      drafts: [draft, article, quickWin], releases: [submittedRelease, readyRelease] }));
     let failPublication = false;
     const server = await createAdminServer({ root, homepageBuilder: async () => {}, apiKey: 'test-only', inventoryLoader: () => loadContent(),
       publisher: async () => { if (failPublication) throw new Error('Publication failed for this test.'); },
-      livePreparer: async () => {}, liveSubmitter: async () => {} });
+      livePreparer: async () => {}, liveSubmitter: async release => {
+        release.status = 'submitted';
+        release.submittedAt = release.createdAt;
+      } });
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');
     try {
-      await use({ url: `http://127.0.0.1:${server.address().port}/admin/`, failPublication: () => { failPublication = true; } });
+      await use({ url: `http://127.0.0.1:${server.address().port}/admin/`, releaseId: readyRelease.id, failPublication: () => { failPublication = true; } });
     } finally {
       await server.waitForIdle();
       await new Promise(resolve => server.close(resolve));
@@ -103,6 +109,190 @@ testStudio('a failed publication stays in Drafts and does not inflate Published'
   await expect(page.getByRole('button', { name: 'Drafts 1', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#published-count')).toHaveText('2');
   await expect(page.locator('#board h3')).toHaveText(['A draft CSS tip']);
+});
+
+testStudio('live review preserves approval and recovers from a retryable request failure', async ({ page, studio }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  const requests = [];
+  let finishFirstRequest;
+  let finishRetry;
+  const firstResponse = new Promise(resolve => { finishFirstRequest = resolve; });
+  const retryResponse = new Promise(resolve => { finishRetry = resolve; });
+  await page.route('**/admin/api/deploy-live', async route => {
+    requests.push(route.request().postDataJSON());
+    if (requests.length === 1) {
+      await firstResponse;
+      await route.fulfill({ status: 500, json: { error: 'The publication request could not start.' } });
+    } else {
+      await retryResponse;
+      await route.continue();
+    }
+  });
+
+  try {
+    await page.goto(studio.url);
+    await page.getByRole('button', { name: 'Published 2', exact: true }).click();
+    await page.getByRole('button', { name: 'Review live publication', exact: true }).press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Review live publication' });
+    const approval = dialog.getByRole('checkbox');
+    const action = page.locator('#approve-live');
+    const status = dialog.getByRole('status');
+    await expect(action).toBeDisabled();
+    await approval.press('Space');
+    await action.press('Enter');
+    await expect.poll(() => requests.length).toBe(1);
+    await expect(action).toBeDisabled();
+    await expect(status).toBeFocused();
+    await page.keyboard.press('Enter');
+    await action.dispatchEvent('click');
+    finishFirstRequest();
+
+    await expect(status).toHaveText('The publication request could not start.');
+    await expect(approval).toBeChecked();
+    const retry = dialog.getByRole('button', { name: 'Retry publication' });
+    await expect(retry).toBeEnabled();
+    await expect(retry).toBeFocused();
+    expect(requests).toHaveLength(1);
+
+    await page.keyboard.press('Enter');
+    await expect.poll(() => requests.length).toBe(2);
+    await expect(retry).toBeDisabled();
+    await expect(status).toBeFocused();
+    await retry.dispatchEvent('click');
+    finishRetry();
+    await expect(status).toContainText('Sent for production deployment.');
+    await expect(action).toBeHidden();
+    expect(requests).toEqual(Array.from({ length: 2 }, () => ({ id: studio.releaseId, approved: true })));
+  } finally {
+    finishFirstRequest();
+    finishRetry();
+  }
+});
+
+testStudio('live review withholds retry when an accepted request loses its response', async ({ page, studio }) => {
+  let requests = 0;
+  await page.route('**/admin/api/deploy-live', async route => {
+    requests++;
+    const response = await route.fetch();
+    expect(response.status()).toBe(202);
+    await route.abort('failed');
+  });
+  await page.goto(studio.url);
+  await page.getByRole('button', { name: 'Published 2', exact: true }).click();
+  const opener = page.getByRole('button', { name: 'Review live publication', exact: true });
+  await opener.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Review live publication' });
+  const approval = dialog.getByRole('checkbox');
+  const status = dialog.getByRole('status');
+  const action = dialog.getByRole('button', { name: 'Approve & publish live', exact: true });
+  await approval.press('Space');
+  await action.press('Enter');
+  await expect(status).toContainText('Could not confirm whether publication was accepted.');
+  await expect(status).toBeFocused();
+  await expect(approval).toBeChecked();
+  await expect(action).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await opener.press('Enter');
+  await approval.press('Space');
+  await expect(action).toBeDisabled();
+  expect(requests).toBe(1);
+});
+
+testStudio('Escape and the close button protect unsaved draft edits', async ({ page, studio }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto(studio.url);
+  await page.getByRole('button', { name: 'Drafts 1', exact: true }).click();
+  const opener = page.getByRole('button', { name: 'Review & edit', exact: true });
+  const editor = page.locator('#editor');
+  const close = page.getByRole('button', { name: 'Close draft editor' });
+  const confirmation = page.getByRole('dialog', { name: 'Discard unsaved changes?' });
+  const keep = confirmation.getByRole('button', { name: 'Keep editing' });
+  const discard = confirmation.getByRole('button', { name: 'Discard changes' });
+  const title = page.locator('#draft-title');
+  const body = page.locator('#draft-body');
+  const difficulty = page.getByLabel('Difficulty');
+
+  await opener.press('Enter');
+  await title.fill('An edited CSS tip');
+  await body.fill('Edited Markdown.');
+  await difficulty.selectOption('advanced');
+  await body.press('Escape');
+  await expect(confirmation).toBeVisible();
+  await expect(keep).toBeFocused();
+  const audit = await new AxeBuilder({ page }).include('#discard-draft')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(audit.violations).toEqual([]);
+  expect(await confirmation.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.keyboard.press('Enter');
+  await expect(confirmation).toBeHidden();
+  await expect(body).toBeFocused();
+  await expect(title).toHaveValue('An edited CSS tip');
+  await expect(body).toHaveValue('Edited Markdown.');
+  await expect(difficulty).toHaveValue('advanced');
+
+  await page.mouse.click(3, 3);
+  await expect(editor).toBeVisible();
+  await expect(confirmation).toBeHidden();
+
+  await close.press('Enter');
+  await expect(keep).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(confirmation).toBeHidden();
+  await expect(close).toBeFocused();
+  await expect(body).toHaveValue('Edited Markdown.');
+
+  await close.click();
+  await expect(keep).toBeFocused();
+  await discard.press('Enter');
+  await expect(editor).toBeHidden();
+  await expect(confirmation).toBeHidden();
+  await expect(opener).toBeFocused();
+  await opener.press('Enter');
+  await expect(title).toHaveValue('A draft CSS tip');
+  await expect(body).toHaveValue('```css\np { color: green; }\n```');
+  await expect(difficulty).toHaveValue('beginner');
+  await page.keyboard.press('Escape');
+  await expect(editor).toBeHidden();
+  await expect(confirmation).toBeHidden();
+  await expect(opener).toBeFocused();
+});
+
+testStudio('a draft closes cleanly after reverting or saving edits', async ({ page, studio }) => {
+  await page.goto(studio.url);
+  await page.getByRole('button', { name: 'Drafts 1', exact: true }).click();
+  const opener = page.getByRole('button', { name: 'Review & edit', exact: true });
+  const editor = page.locator('#editor');
+  const close = page.getByRole('button', { name: 'Close draft editor' });
+  const title = page.locator('#draft-title');
+
+  await opener.press('Enter');
+  await title.fill('Temporary title');
+  await expect(page.locator('#editor-status')).toContainText('Unsaved edits');
+  await title.fill('A draft CSS tip');
+  await expect(page.locator('#editor-status')).toContainText('Review the code');
+  await close.press('Enter');
+  await expect(editor).toBeHidden();
+  await expect(opener).toBeFocused();
+
+  await opener.press('Enter');
+  await title.fill('A saved CSS tip');
+  const save = page.getByRole('button', { name: 'Save draft to content' });
+  await page.route('**/admin/api/save', route => route.fulfill({ status: 500, json: { error: 'Could not save the draft.' } }));
+  await save.press('Enter');
+  await expect(page.locator('#editor-status')).toHaveText('Could not save the draft.');
+  await close.press('Enter');
+  await expect(page.getByRole('button', { name: 'Keep editing' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(title).toHaveValue('A saved CSS tip');
+  await page.unroute('**/admin/api/save');
+  await save.press('Enter');
+  await expect(page.locator('#editor-status')).toContainText('Saved to content/authored/');
+  await expect(close).toBeEnabled();
+  await close.press('Enter');
+  await expect(editor).toBeHidden();
+  await expect(opener).toBeFocused();
+  await opener.press('Enter');
+  await expect(title).toHaveValue('A saved CSS tip');
 });
 
 

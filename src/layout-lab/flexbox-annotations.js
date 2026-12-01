@@ -6,13 +6,14 @@ export const inspections = {
     if (bars.length) {
       const gap = parseFloat(getComputedStyle(bars[0].parentElement).columnGap);
       parts.push(`${px(measured-gap)} px for items + ${gap} px gap`);
-      for (const bar of bars) {
+      return Array.from(bars, bar => {
         const actual = bar.getBoundingClientRect().width;
         const basis = parseFloat(getComputedStyle(bar).flexBasis);
         const delta = px(actual-basis);
         parts.push(`${bar.textContent}: ${basis} → ${px(actual)} px (${delta>=0?'+':''}${delta})`);
         bar.style.setProperty('--basis-marker',Math.min(basis,actual)+'px');
-      }
+        return `Item ${bar.textContent} is ${px(actual)} CSS pixels wide.`;
+      }).join(' ');
     }
   },
   footerSpace(sample) {

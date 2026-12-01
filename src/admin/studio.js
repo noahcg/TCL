@@ -23,7 +23,7 @@ async function api(path, body) {
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error || 'Something went wrong. Please try again.');
+  if (!response.ok) throw Object.assign(new Error(result.error || 'Something went wrong. Please try again.'), { status: response.status });
   return result;
 }
 
@@ -58,6 +58,7 @@ function actionDisabled(needsAI = false) { return busy || (needsAI && !state.con
 
 function render() {
   busy = state.job?.status === 'running';
+  updateLiveApproval();
   $('#board').setAttribute('aria-busy', String(busy));
   $('#scan-button').disabled = busy || !state.configured;
   $('#scan-button span').textContent = busy && state.job.type === 'scan' ? 'Researching…' : 'Scan the CSS web';
@@ -140,7 +141,11 @@ async function refresh() {
         lastJob = key;
         if (state.job.status === 'error') {
           message(state.job.error, true);
-          if (state.job.type === 'deploy-live' && activeRelease) openLiveReview(activeRelease);
+          if (state.job.type === 'deploy-live' && activeRelease) {
+            const release = state.releases.find(item => item.id === activeRelease);
+            if (release?.status === 'failed' && release.error === state.job.error) blockedLiveRequests.delete(activeRelease);
+            openLiveReview(activeRelease);
+          }
         }
         else if (state.job.type === 'scan') { view = 'ideas'; message('Fresh ideas are in. Pick an angle and make it yours.'); render(); }
         else if (state.job.type === 'generate') {
@@ -195,9 +200,16 @@ $('#board').addEventListener('click', async event => {
   finally { sending = false; }
 });
 
+const draftEditor = $('#editor');
+const discardDraft = $('#discard-draft');
+const draftFields = draftEditor.querySelector('.editor-fields');
+const closeEditor = $('#close-editor');
+const unsavedDraftMessage = 'Unsaved edits · Save the draft to keep your changes.';
+let savedDraft;
+
 function openDraft(id) {
   const draft = state.drafts.find(item => item.id === id);
-  if (!draft) return;
+  if (!draft || draftEditor.open) return;
   $('#editor-heading').textContent = draft.publishedAt ? `Published ${draft.type === 'article' ? 'article' : 'Quick Win'}` : 'Review your draft';
   $('#draft-id').value = draft.id;
   for (const field of ['title', 'slug', 'summary', 'body', 'code', 'note', 'difficulty']) $('#draft-' + field).value = draft[field] || '';
@@ -214,10 +226,14 @@ function openDraft(id) {
   document.querySelectorAll('.editor-fields input, .editor-fields textarea').forEach(field => { field.readOnly = Boolean(draft.publishedAt) || (field.id === 'draft-slug' && Boolean(draft.savedFile)); });
   $('#draft-difficulty').disabled = Boolean(draft.publishedAt);
   $('#editor-status').classList.remove('error');
-  $('#editor-status').textContent = draft.publishedAt ? `Added to local site · ${dateLabel(draft.publishedAt)}` : draft.savedAt ? `Saved in content/authored/${draft.savedFile}` : 'AI draft · Review the code, facts, and source credits before publication.';
+  savedDraft = {
+    snapshot: JSON.stringify(editedDraft()),
+    message: draft.publishedAt ? `Added to local site · ${dateLabel(draft.publishedAt)}` : draft.savedAt ? `Saved in content/authored/${draft.savedFile}` : 'AI draft · Review the code, facts, and source credits before publication.',
+  };
+  $('#editor-status').textContent = savedDraft.message;
   $('#publish-note').textContent = draft.publishedAt ? 'Review your local preview, then use Review live publication to check and approve the production update.'
     : draft.type === 'article' ? 'Add to local site generates unique article artwork using API credits, then rebuilds your local preview. You can review and approve a live publication afterward.' : 'Add to local site rebuilds your local preview. You can review and approve a live publication afterward.';
-  if (!$('#editor').open) $('#editor').showModal();
+  draftEditor.showModal();
 }
 
 function editedDraft() {
@@ -226,12 +242,39 @@ function editedDraft() {
   return body;
 }
 
-$('#close-editor').addEventListener('click', () => $('#editor').close());
+function draftHasEdits() {
+  return JSON.stringify(editedDraft()) !== savedDraft.snapshot;
+}
+
+function closeDraft() {
+  const id = $('#draft-id').value;
+  draftEditor.close();
+  const opener = $(`#board [data-action="edit"][data-id="${CSS.escape(id)}"]:enabled`);
+  (opener ?? $('[data-view][aria-pressed="true"]')).focus();
+}
+
+function requestDraftClose() {
+  if (closeEditor.disabled) return;
+  if (draftHasEdits()) discardDraft.showModal();
+  else closeDraft();
+}
+
+closeEditor.addEventListener('click', requestDraftClose);
+draftEditor.addEventListener('cancel', event => {
+  event.preventDefault();
+  requestDraftClose();
+});
+$('#keep-editing').addEventListener('click', () => discardDraft.close());
+$('#confirm-discard').addEventListener('click', () => {
+  discardDraft.close();
+  closeDraft();
+});
 $('#reviewed').addEventListener('change', () => { $('#publish-draft').disabled = !$('#reviewed').checked || busy || sending; });
 $('#editor-form').addEventListener('input', event => {
   if (event.target.id === 'reviewed') return;
   $('#reviewed').checked = false; $('#publish-draft').disabled = true;
-  $('#editor-status').textContent = 'Unsaved edits · Save the draft to keep your changes.';
+  $('#editor-status').classList.remove('error');
+  $('#editor-status').textContent = draftHasEdits() ? unsavedDraftMessage : savedDraft.message;
 });
 $('#preview-draft').addEventListener('click', async () => {
   if (!$('#draft-preview').hidden) {
@@ -247,17 +290,32 @@ $('#preview-draft').addEventListener('click', async () => {
 
 async function save(publish) {
   if (sending || busy || !$('#editor-form').reportValidity() || (publish && !$('#reviewed').checked)) return;
+  const submitted = editedDraft();
   sending = true;
+  closeEditor.disabled = true;
+  draftFields.inert = publish;
+  $('#editor-status').classList.remove('error');
+  $('#editor-status').textContent = 'Saving draft…';
   $('#save-draft').disabled = true; $('#publish-draft').disabled = true;
   try {
-    const result = await api(publish ? 'publish' : 'save', editedDraft());
-    $('#editor-status').classList.remove('error');
-    $('#editor-status').textContent = publish ? 'Preparing your local site…' : `Saved to ${result.file}`;
-    if (publish) $('#editor').close();
+    const result = await api(publish ? 'publish' : 'save', submitted);
+    if (publish) {
+      $('#editor-status').textContent = 'Preparing your local site…';
+      draftEditor.close();
+    } else {
+      savedDraft = { snapshot: JSON.stringify(submitted), message: `Saved to ${result.file}` };
+      $('#editor-status').textContent = draftHasEdits() ? unsavedDraftMessage : savedDraft.message;
+    }
     await refresh();
     if (!publish) { $('#draft-slug').readOnly = true; $('#reviewed').checked = false; }
   } catch (error) { $('#editor-status').textContent = error.message; $('#editor-status').classList.add('error'); }
-  finally { sending = false; $('#save-draft').disabled = false; $('#publish-draft').disabled = !$('#reviewed').checked || busy; }
+  finally {
+    sending = false;
+    draftFields.inert = false;
+    closeEditor.disabled = false;
+    $('#save-draft').disabled = false;
+    $('#publish-draft').disabled = !$('#reviewed').checked || busy;
+  }
 }
 $('#editor-form').addEventListener('submit', event => { event.preventDefault(); save(false); });
 $('#publish-draft').addEventListener('click', () => save(true));
@@ -276,41 +334,89 @@ async function startLive(draftId, again = false) {
   finally { sending = false; }
 }
 
+const liveReview = $('#live-review');
+const liveStatus = $('#live-status');
+const liveApproved = $('#live-approved');
+const approveLive = $('#approve-live');
+const blockedLiveRequests = new Map();
+
+function updateLiveApproval() {
+  approveLive.disabled = !liveApproved.checked || sending || busy || blockedLiveRequests.has(activeRelease);
+}
+
+async function canRetryLiveRequest(error, release, previousJob) {
+  if (error.status === 409) return true;
+  if (error.status && error.status < 500) return false;
+
+  // A lost response can hide an accepted request. Check the reviewed release and job before enabling retry.
+  try {
+    const latest = await api('state');
+    const current = latest.releases.find(item => item.id === release.id);
+    if (current?.status !== release.status || current.commit !== release.commit || current.error !== release.error || latest.job?.status === 'running') return false;
+    return latest.job?.type !== 'deploy-live' || latest.job.startedAt === previousJob?.startedAt;
+  } catch {
+    return false;
+  }
+}
+
 function openLiveReview(id) {
   const release = (state.releases || []).find(item => item.id === id);
   if (!release) return;
   activeRelease = id;
   const submitted = release.status === 'submitted';
+  const error = blockedLiveRequests.get(id) || release.error;
   $('#live-summary').innerHTML = `<div class="release-heading"><span class="format${release.type === 'quick-win' ? ' quick' : ''}">${label(release.type)}</span><h3>${escape(release.title)}</h3></div><p class="release-checks">${escape(release.checks)}</p><dl class="release-facts"><div><dt>Destination</dt><dd>${escape(release.repository)} · ${escape(release.branch)}</dd></div><div><dt>Prepared</dt><dd>${escape(dateLabel(release.createdAt))} · ${escape(release.commit.slice(0, 7))}</dd></div></dl><details class="release-files"><summary>${release.files.length} files in this publication</summary><ul>${release.files.map(file => `<li><code>${escape(file.path)}</code></li>`).join('')}</ul></details><details class="release-files"><summary>Inspect the content changes</summary><pre class="live-diff">${escape(release.diff)}</pre></details>${submitted ? `<p class="deployment-links"><a href="${escape(release.deploymentUrl)}" target="_blank" rel="noopener noreferrer">Track deployment on GitHub</a>${release.liveUrl ? `<a href="${escape(release.liveUrl)}" target="_blank" rel="noopener noreferrer">Open live page</a>` : ''}</p>` : ''}`;
-  $('#live-status').textContent = submitted ? 'Sent for production deployment. Follow the deployment check to see when Vercel has finished.' : release.error || 'The checked release is ready. Publishing starts only after your approval below.';
-  $('#live-status').classList.toggle('error', Boolean(release.error));
-  $('#live-approved').checked = false;
+  liveStatus.textContent = submitted ? 'Sent for production deployment. Follow the deployment check to see when Vercel has finished.' : error || 'The checked release is ready. Publishing starts only after your approval below.';
+  liveStatus.classList.toggle('error', !submitted && Boolean(error));
+  liveApproved.checked = false;
   $('#live-approval-row').hidden = submitted;
-  $('#approve-live').hidden = submitted;
-  $('#approve-live').disabled = true;
-  $('#approve-live').textContent = release.status === 'failed' ? 'Approve & retry publication' : 'Approve & publish live';
+  approveLive.hidden = submitted;
+  updateLiveApproval();
+  approveLive.textContent = release.status === 'failed' ? 'Approve & retry publication' : 'Approve & publish live';
   $('#prepare-again').hidden = submitted;
   $('#cancel-live').textContent = submitted ? 'Done' : 'Keep reviewing';
-  if (!$('#live-review').open) $('#live-review').showModal();
+  if (!liveReview.open) liveReview.showModal();
 }
 
 $('#editor-live').addEventListener('click', () => { const id = $('#draft-id').value; $('#editor').close(); startLive(id); });
 $('#close-live').addEventListener('click', () => $('#live-review').close());
 $('#cancel-live').addEventListener('click', () => $('#live-review').close());
-$('#live-approved').addEventListener('change', () => { $('#approve-live').disabled = !$('#live-approved').checked || sending || busy; });
+liveApproved.addEventListener('change', updateLiveApproval);
 $('#prepare-again').addEventListener('click', () => {
   const release = (state.releases || []).find(item => item.id === activeRelease);
   if (release) startLive(release.draftId, true);
 });
-$('#approve-live').addEventListener('click', async () => {
-  if (sending || busy || !$('#live-approved').checked || !activeRelease) return;
-  sending = true; $('#approve-live').disabled = true;
+approveLive.addEventListener('click', async () => {
+  if (sending || busy || blockedLiveRequests.has(activeRelease) || !liveApproved.checked) return;
+  const release = state.releases.find(item => item.id === activeRelease);
+  if (!release || !['ready', 'failed'].includes(release.status)) return;
+  const previousJob = state.job;
+  sending = true;
+  liveStatus.classList.remove('error');
+  liveStatus.textContent = 'Sending the approved release…';
+  liveStatus.focus();
+  updateLiveApproval();
   try {
-    await api('deploy-live', { id: activeRelease, approved: true });
-    $('#live-review').close();
+    await api('deploy-live', { id: release.id, approved: true });
+    liveReview.close();
     await refresh();
-  } catch (error) { $('#live-status').textContent = error.message; $('#live-status').classList.add('error'); }
-  finally { sending = false; }
+  } catch (error) {
+    const retry = await canRetryLiveRequest(error, release, previousJob);
+    liveStatus.classList.add('error');
+    if (retry) {
+      liveStatus.textContent = error.status ? error.message : 'The publication request failed. You can retry.';
+      approveLive.textContent = 'Retry publication';
+    } else {
+      const guidance = error.status && error.status < 500 ? error.message
+        : 'Could not confirm whether publication was accepted. Refresh Studio and check the release status.';
+      blockedLiveRequests.set(release.id, guidance);
+      liveStatus.textContent = guidance;
+    }
+  } finally {
+    sending = false;
+    updateLiveApproval();
+    if (liveReview.open && !approveLive.disabled && document.activeElement === liveStatus) approveLive.focus();
+  }
 });
 refresh();
 
