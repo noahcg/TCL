@@ -38,6 +38,7 @@ test('A scan requires live search, validates source links, and avoids repeated t
   assert.deepEqual(calls[0].body.tools[0].filters.allowed_domains, ['developer.mozilla.org']);
   assert.equal(calls[0].body.store, false);
   assert.equal(calls[1].body.text.format.strict, true);
+  assert.match(calls[1].body.input[0].content, /name the CSS topic or technique up front/);
   assert.equal(result.ideas.length, 1);
   assert.deepEqual(result.ideas[0].sources, [source]);
   assert.equal(result.ideas[0].related[0].title, 'An existing title');
@@ -62,6 +63,20 @@ test('Generated Quick Wins include matching code and verified source credits', a
   assert.ok(generated.body.includes(generated.code));
   assert.equal(draftRecord(generated).status, 'draft');
   await assert.rejects(generateDraft(idea, { apiKey: 'secret', fetcher: async () => ({ ok: true, json: async () => complete(JSON.stringify({ ...draft(), body: 'No CSS example.' })) }) }), /CSS snippet/);
+});
+
+test('Article generation applies the title rules to older research ideas', async () => {
+  const title = 'CSS sibling-index(): How to Stagger List Animations';
+  const olderIdea = { ...idea, type: 'article', title: 'Give a List One Motion Budget, Not Forty Delays' };
+  let prompt;
+  const generated = await generateDraft(olderIdea, { apiKey: 'secret', fetcher: async (_, { body }) => {
+    prompt = JSON.parse(body).input;
+    return { ok: true, json: async () => complete(JSON.stringify({ ...draft(), title, code: '', note: '' })) };
+  } });
+  assert.match(prompt[0].content, /name the CSS topic or technique up front/);
+  assert.match(prompt[1].content, /Rewrite vague titles, including older suggestions/);
+  assert.equal(generated.title, title);
+  assert.equal(generated.slug, 'css-sibling-index-how-to-stagger-list-animations');
 });
 
 test('Draft persistence survives restart and protects existing and published content', async t => {

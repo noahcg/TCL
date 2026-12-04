@@ -17,9 +17,23 @@
     <div class="topbar-end"><span class="private-label"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Private · this computer</span><a href="/" target="_blank" rel="noopener">View local site</a></div>
   </header>
   <main id="main" class="workspace">
-    <section class="intro" aria-labelledby="studio-title"><div><p class="eyebrow">A LITTLE RESEARCH. YOUR NEXT GREAT POST.</p><h1 id="studio-title">Fresh CSS, <em>on your radar.</em></h1><p class="intro-copy">Find what’s worth knowing. Turn it into something worth sharing.</p></div><div class="edition"><span>YOUR EDITOR’S DESK</span><strong id="today"></strong></div></section>
-    <div id="connection" class="notice" role="status" hidden></div>
+    <section class="intro" aria-labelledby="studio-title"><div><h1 id="studio-title">Editorial <em>Studio</em></h1></div><div class="edition"><span>YOUR EDITOR’S DESK</span><strong id="today"></strong></div></section>
     <div id="message" class="notice" role="status" tabindex="-1" hidden></div>
+    <section class="article-import" aria-labelledby="import-heading">
+      <div>
+        <h2 id="import-heading">Import an article</h2>
+        <p id="import-help">Use Copy on a ChatGPT response, then paste it here. Put the article title on the first line. Markdown keeps your headings, links, lists, and code blocks.</p>
+      </div>
+      <form id="import-form">
+        <label for="import-content">Article text</label>
+        <textarea id="import-content" rows="8" required aria-describedby="import-help" aria-errormessage="import-status"></textarea>
+        <div class="import-actions">
+          <button class="primary" id="import-submit" type="submit" disabled>Create article draft</button>
+          <p id="import-status" role="status"></p>
+        </div>
+        <noscript><p>Enable JavaScript to import and review a draft.</p></noscript>
+      </form>
+    </section>
     <section class="homepage-panel" aria-labelledby="homepage-heading">
       <header class="homepage-hero">
         <div class="homepage-hero-copy"><p class="eyebrow">YOUR HOMEPAGE, CONSIDERED</p><h2 id="homepage-heading">A Closer <em>Look<span aria-hidden="true">.</span></em></h2><div class="homepage-current"><span>LOCAL SELECTION</span><strong id="homepage-current-topic">Loading your feature…</strong><p id="homepage-current-headline"></p></div><div class="homepage-switch"><label for="homepage-quick-demo">Show this demo</label><div><select id="homepage-quick-demo" disabled></select><button type="button" class="primary" id="homepage-switch" disabled>Use demo</button></div><span>Changes the local preview and pins your selection.</span></div><div class="homepage-hero-actions"><button type="button" class="secondary" data-home-view="edit">Edit copy & settings</button><a href="/#css-in-action" target="_blank" rel="noopener">Preview homepage</a></div></div>
@@ -53,6 +67,7 @@
       <aside class="research-panel" aria-labelledby="research-title">
         <div class="panel-heading"><span class="radar-icon" aria-hidden="true">◎</span><div><p class="eyebrow">THE RESEARCH DESK</p><h2 id="research-title">Cast your net.</h2></div></div>
         <p class="panel-copy">A fresh look at modern CSS, from the people who know it best.</p>
+        <div id="connection" class="notice" role="status" hidden></div>
         <form id="scan-form">
           <fieldset><legend>Look in these places</legend><div id="sources" class="source-options"><p>Loading sources…</p></div></fieldset>
           <label for="focus">Anything in particular? <span class="optional">Optional</span></label>

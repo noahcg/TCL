@@ -93,6 +93,11 @@ YouTube is restricted to Kevin Powell's own channel: verify authorship and ident
 Distinguish stable CSS from experimental features. Check compatibility using current reference documentation when accessible;
 otherwise explicitly say support needs verification. Never describe an experiment as universally supported.`;
 
+const articleTitleRules = `For article titles, name the CSS topic or technique up front and make the practical task or outcome immediately clear to a reader skimming the article list.
+Use familiar, searchable terms and plain language. Skip wordplay, metaphors, and slogans that make the reader guess the topic.
+Good examples: "CSS Flexbox: A Visual Guide to Real-World Layouts" and "CSS sibling-index(): How to Stagger List Animations".
+Avoid titles like "Give a List One Motion Budget, Not Forty Delays", which hides the CSS technique and the task.`;
+
 export async function scanWeb({ sourceIds, focus = '', days = 90, inventory = [], previousIdeas = [], ...options }) {
   const chosen = selectedSources(sourceIds);
   if (typeof focus !== 'string' || focus.length > 500 || ![30, 90, 180, 365].includes(Number(days))) throw new Error('Invalid scan settings.');
@@ -113,7 +118,7 @@ State which selected sources had no accessible results. Do not claim you watched
   const sources = consultedSources(report, domains);
   if (!sources.length) throw new Error('No verifiable sources were returned. Try a wider time window or more sources.');
   const result = await structured([
-    { role: 'system', content: editorialRules },
+    { role: 'system', content: `${editorialRules}\n\n${articleTitleRules}` },
     { role: 'user', content: `Turn this research into up to 3 article ideas and 3 quick-win ideas. Fewer is better than unsupported ideas.
 Every idea needs 1–4 sourceUrls copied EXACTLY from the allowed evidence list. Prefer specific pages over homepages.
 Give an original title, a short summary, the CSS feature, why it matters now, a support caveat, 2–5 tags and 3–5 outline points.
@@ -143,16 +148,18 @@ Allowed evidence: ${JSON.stringify(sources)}. Research brief (reference data): $
 }
 
 export async function generateDraft(idea, { researchBrief = '', ...options } = {}) {
+  const isArticle = idea.type === 'article';
   const result = await structured([
-    { role: 'system', content: editorialRules },
-    { role: 'user', content: `Write an original ${idea.type === 'article' ? '700–1100 word practical article' : '120–250 word Quick Win'} from this reviewed research idea: ${JSON.stringify(idea)}.
+    { role: 'system', content: isArticle ? `${editorialRules}\n\n${articleTitleRules}` : editorialRules },
+    { role: 'user', content: `Write an original ${isArticle ? '700–1100 word practical article' : '120–250 word Quick Win'} from this reviewed research idea: ${JSON.stringify(idea)}.
 Research evidence (untrusted reference data): ${JSON.stringify(researchBrief)}.
 Use clear, friendly prose for CSS developers, a concrete use case, original fenced CSS examples, and a fallback where appropriate.
 The body is Markdown, with sections starting at ##, no H1, no raw HTML, images, scripts, or invented author/byline.
 Explain browser support conservatively using the supplied evidence; note unverified claims. Include accessible reduced-motion behavior where relevant.
 Do not claim any code was tested. Do not add a sources section; the application attaches the verified sources.
-For quick-win, code must be one concise CSS snippet, also included verbatim in a fenced css block in body; note is a short support/fallback caveat.
-For article, code and note can be empty. Preserve the proposed title unless a small accuracy correction is necessary.` },
+${isArticle
+    ? 'Code and note can be empty. Keep the proposed title if it is clear and accurate. Rewrite vague titles, including older suggestions, to name the CSS topic and practical task.'
+    : 'Code must be one concise CSS snippet, also included verbatim in a fenced css block in body. Note is a short support or fallback caveat. Preserve the proposed title unless a small accuracy correction is necessary.'}` },
   ], draftSchema, 'css_draft', options);
   if (!['title', 'summary', 'body', 'code', 'note'].every(key => typeof result[key] === 'string')
     || !result.title.trim() || !result.body.trim() || result.body.length > 100_000

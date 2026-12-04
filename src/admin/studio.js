@@ -13,6 +13,7 @@ let sending = false;
 let busy = false;
 let lastSnapshot;
 let activeRelease;
+let importing = false;
 
 $('#today').textContent = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).format(new Date());
 
@@ -58,6 +59,7 @@ function actionDisabled(needsAI = false) { return busy || (needsAI && !state.con
 
 function render() {
   busy = state.job?.status === 'running';
+  $('#import-submit').disabled = busy || importing;
   updateLiveApproval();
   $('#board').setAttribute('aria-busy', String(busy));
   $('#scan-button').disabled = busy || !state.configured;
@@ -87,13 +89,13 @@ function render() {
   $('#scan-date').textContent = state.scans[0] ? `Last scan · ${dateLabel(state.scans[0].createdAt)}` : 'Ready when you are';
   $('#model-info').textContent = `Research & writing · ${state.model}`;
   $('#connection').hidden = state.configured;
-  $('#connection').textContent = 'One-time setup: add OPENAI_API_KEY to .env.local, then restart with npm run admin. Your key stays on this computer.';
+  $('#connection').textContent = 'To run research scans or generate artwork, add OPENAI_API_KEY to .env.local and restart Editorial Studio.';
   document.querySelectorAll('[data-view]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === view)));
   const type = $('#type-filter').value;
   const records = (view === 'drafts' ? drafts : view === 'published' ? published : view === 'dismissed' ? ideas.filter(idea => idea.status === 'dismissed') : available)
     .filter(record => type === 'all' || record.type === type);
   if (!records.length) {
-    const [title, copy] = view === 'drafts' ? ['A little room for your next draft.', 'Generate an article or Quick Win from a discovery. Your drafts will be kept here.']
+    const [title, copy] = view === 'drafts' ? ['A little room for your next draft.', 'Import an article or generate a draft from a discovery. Your drafts will be kept here.']
       : view === 'published' ? ['Your published collection starts here.', 'Articles and Quick Wins move here after you add them to your local site. Each item shows its live publication status.']
       : view === 'dismissed' ? ['Nothing set aside.', 'Ideas you pass on will live here. Bring them back whenever you like.']
         : state.scans.length ? ['A fresh angle is out there.', 'Try another format or scan with a different focus.']
@@ -237,13 +239,50 @@ function openDraft(id) {
   $('#editor-status').classList.remove('error');
   savedDraft = {
     snapshot: JSON.stringify(editedDraft()),
-    message: draft.publishedAt ? `Added to local site · ${dateLabel(draft.publishedAt)}` : draft.savedAt ? `Saved in content/authored/${draft.savedFile}` : 'AI draft · Review the code, facts, and source credits before publication.',
+    message: draft.publishedAt ? `Added to local site · ${dateLabel(draft.publishedAt)}` : draft.savedAt ? `Saved in content/authored/${draft.savedFile}` : draft.origin === 'paste'
+      ? 'Imported into Drafts · Check the title, summary, tags, and formatting before saving to content.'
+      : 'AI draft · Review the code, facts, and source credits before publication.',
   };
   $('#editor-status').textContent = savedDraft.message;
   $('#publish-note').textContent = draft.publishedAt ? 'Review your local preview, then use Review live publication to check and approve the production update.'
     : draft.type === 'article' ? 'Add to local site generates unique article artwork using API credits, then rebuilds your local preview. You can review and approve a live publication afterward.' : 'Add to local site rebuilds your local preview. You can review and approve a live publication afterward.';
   draftEditor.showModal();
 }
+
+$('#import-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!state || busy || sending || importing) return;
+  const input = $('#import-content');
+  const submit = $('#import-submit');
+  const status = $('#import-status');
+  importing = true;
+  input.readOnly = true;
+  submit.disabled = true;
+  input.removeAttribute('aria-invalid');
+  status.textContent = 'Creating your draft…';
+  try {
+    const { id } = await api('import-article', { markdown: input.value });
+    input.value = '';
+    view = 'drafts';
+    $('#type-filter').value = 'all';
+    await refresh();
+    status.textContent = 'Article saved in Drafts.';
+    openDraft(id);
+    if (draftEditor.open) $('#draft-title').focus();
+  } catch (error) {
+    status.textContent = error.message;
+    if (error.status === 400) input.setAttribute('aria-invalid', 'true');
+    input.focus();
+  } finally {
+    importing = false;
+    input.readOnly = false;
+    submit.disabled = busy;
+  }
+});
+$('#import-content').addEventListener('input', event => {
+  event.target.removeAttribute('aria-invalid');
+  $('#import-status').textContent = '';
+});
 
 function editedDraft() {
   const body = { id: $('#draft-id').value, tags: $('#draft-tags').value.split(',').map(tag => tag.trim()).filter(Boolean) };

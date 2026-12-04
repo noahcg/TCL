@@ -13,6 +13,7 @@ import { checkedRecord, loadContent } from '../build/content.mjs';
 import { imageIsCurrent, readMediaCatalog, validateArticleImage } from '../build/article-media.mjs';
 import { researchSources, scanWeb, generateDraft } from './ai.mjs';
 import { draftRecord, readState, persistState, saveDraft } from './store.mjs';
+import { importArticle } from './article-import.mjs';
 import { releaseSummary } from './live.mjs';
 
 const security = {
@@ -30,9 +31,10 @@ const publicationDraft = entry => ({ id:entry.path, type:entry.type, slug:entry.
 
 async function readJson(request) {
   let body = '';
+  request.setEncoding('utf8');
   for await (const chunk of request) {
     body += chunk;
-    if (Buffer.byteLength(body) > 180_000) throw new Error('The draft is too large.');
+    if (Buffer.byteLength(body) > 650_000) throw new Error('The draft is too large.');
   }
   try { return JSON.parse(body); } catch { throw new Error('Invalid request data.'); }
 }
@@ -145,6 +147,16 @@ export async function createAdminServer({ root = process.cwd(), apiKey = process
           });
           return send(202, { accepted: true });
         }
+        if (url.pathname === '/admin/api/import-article') {
+          const inventory = await inventoryLoader();
+          const occupiedSlugs = new Set([...inventory, ...state.drafts].filter(entry => entry.type === 'article').map(entry => entry.slug));
+          const draft = importArticle(body.markdown, occupiedSlugs);
+          draftRecord(draft);
+          const drafts = [draft, ...state.drafts];
+          await persistState(root, { ...state, drafts });
+          state.drafts = drafts;
+          return send(201, { id: draft.id });
+        }
         if (url.pathname === '/admin/api/publish-authored') {
           const entry = (await inventoryLoader()).find(item => item.path === body.id && item.status === 'draft' && authoredEntry(item));
           if (!entry) throw new Error('Choose a saved authored draft.');
@@ -247,7 +259,7 @@ export async function createAdminServer({ root = process.cwd(), apiKey = process
         const path = draft.path + (cover ? '' : draftPath[2] || '');
         if (path !== draft.path && !draft.guide?.pages.some(view => view.path === path)) return send(404, 'Guide page not found.', 'text/plain');
         let image;
-        if (draft.type === 'article' && path === draft.path) {
+        if (draft.type === 'article' && (path === draft.path || draft.guide?.chapterLayout === 'article')) {
           const { images } = await readMediaCatalog();
           const candidate = images[draft.slug];
           if (imageIsCurrent(draft, candidate)) image = await validateArticleImage(draft, candidate);

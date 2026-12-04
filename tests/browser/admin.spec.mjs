@@ -11,7 +11,8 @@ import { demoArticles, readFeature } from '../../src/build/homepage-feature.mjs'
 
 const testStudio = test.extend({
   authoredFlow: [false, { option: true }],
-  studio: async ({ authoredFlow }, use) => {
+  researchEnabled: [true, { option: true }],
+  studio: async ({ authoredFlow, researchEnabled }, use) => {
     const root = await mkdtemp(join(tmpdir(), 'tcl-board-'));
     const draft = { id: randomUUID(), ideaId: randomUUID(), type: 'quick-win', slug: 'a-draft-css-tip',
       title: 'A draft CSS tip', summary: 'A useful draft.', body: '```css\np { color: green; }\n```',
@@ -39,7 +40,7 @@ const testStudio = test.extend({
     const authored = { title:'Authored layout guide', type:'article', slug:'authored-layout-guide',
       authoredFile:'article-authored-layout-guide.json', path:'/articles/authored-layout-guide/', status:'draft' };
     const inventory = (await loadContent()).map(item => ({ ...item, authoredFile:undefined }));
-    const server = await createAdminServer({ root, homepageBuilder: async () => {}, apiKey: 'test-only',
+    const server = await createAdminServer({ root, homepageBuilder: async () => {}, apiKey: researchEnabled ? 'test-only' : null,
       inventoryLoader: async () => authoredFlow ? [...inventory, authored] : inventory,
       publisher: async draft => {
         if (failPublication) throw new Error('Publication failed for this test.');
@@ -66,6 +67,69 @@ const testStudio = test.extend({
       await rm(root, { recursive: true, force: true });
     }
   },
+});
+
+testStudio.describe('article import', () => {
+  testStudio.use({ researchEnabled: false, reducedMotion: 'reduce' });
+
+  testStudio('imports ChatGPT Markdown without research and keeps an editable draft after reload', async ({ page, studio, isMobile }, testInfo) => {
+    await page.goto(studio.url);
+    const composer = page.getByRole('region', { name: 'Import an article' });
+    const input = composer.getByRole('textbox', { name: 'Article text' });
+    const submit = composer.getByRole('button', { name: 'Create article draft' });
+    await expect(submit).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Scan the CSS web' })).toBeDisabled();
+    await expect.poll(() => submit.evaluate(button => button.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+    await composer.screenshot({ path: testInfo.outputPath('article-import.png') });
+    expect(await new AxeBuilder({ page }).include('.article-import').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze().then(result => result.violations)).toEqual([]);
+
+    async function createDraft() {
+      if (isMobile) await submit.tap();
+      else {
+        await input.press('Tab');
+        await expect(submit).toBeFocused();
+        await page.keyboard.press('Enter');
+      }
+    }
+    await input.fill('# Only a title');
+    await createDraft();
+    await expect(composer.getByRole('status')).toHaveText('Include the article body after the title.');
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue('# Only a title');
+    await expect(input).toHaveAttribute('aria-invalid', 'true');
+
+    await page.emulateMedia({ forcedColors: 'active' });
+    await input.fill('# Grid that fits\n\nTags: grid, layout\n\nPut the [MDN guide](https://developer.mozilla.org/en-US/docs/Web/CSS/grid) to work.\n\n## Try it\n\n- Add a grid.\n\n```css\n.cards { display: grid; }\n```');
+    await createDraft();
+    const editor = page.getByRole('dialog', { name: 'Review your draft' });
+    await expect(editor).toBeVisible();
+    await expect(editor.getByLabel('Title', { exact: true })).toBeFocused();
+    await expect(editor.getByLabel('Title', { exact: true })).toHaveValue('Grid that fits');
+    await expect(editor.getByLabel('URL slug')).toHaveValue('grid-that-fits');
+    await expect(editor.getByLabel('Summary')).toHaveValue('Put the MDN guide to work.');
+    await expect(editor.getByLabel('Tags, separated by commas')).toHaveValue('grid, layout');
+    await editor.getByRole('button', { name: 'Preview formatting' }).click();
+    const preview = editor.getByRole('article', { name: 'Formatted draft preview' });
+    await expect(preview.getByRole('heading', { name: 'Try it' })).toBeVisible();
+    await expect(preview.getByRole('link', { name: 'MDN guide' })).toBeVisible();
+    await expect(preview.locator('pre')).toHaveText('.cards { display: grid; }\n');
+    await editor.getByRole('button', { name: 'Back to Markdown' }).click();
+    await editor.getByRole('button', { name: 'Save draft to content' }).click();
+    await expect(editor.getByRole('status')).toContainText('Saved to content/authored/article-grid-that-fits.json');
+    await page.keyboard.press('Escape');
+    await expect(editor).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Review & edit' }).first()).toBeFocused();
+    await page.reload();
+    await page.getByRole('button', { name: 'Drafts 2', exact: true }).click();
+    await expect(page.locator('#board h3')).toContainText(['Grid that fits', 'A draft CSS tip']);
+    for (const width of [320, 768, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await composer.evaluate(element => {
+        const bounds = element.getBoundingClientRect();
+        return bounds.left >= 0 && bounds.right <= innerWidth && element.scrollWidth <= element.clientWidth;
+      })).toBe(true);
+    }
+  });
 });
 
 testStudio.describe('file-authored publication', () => {
