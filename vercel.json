@@ -25,6 +25,12 @@
       ]
     },
     {
+      "source": "/assets/:font(newsreader|newsreader-italic|dm-sans).woff2",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=604800, must-revalidate" }
+      ]
+    },
+    {
       "source": "/search-index.json",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }

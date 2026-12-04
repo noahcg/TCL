@@ -152,7 +152,10 @@ if (searchForm) {
     searchForm.elements.q.value = '';
     searchForm.elements.q.reportValidity();
   });
-  if (query) showResults(query);
+  if (query) {
+    searchForm.closest('.search-layout').classList.add('search-has-query');
+    showResults(query);
+  }
 }
 
 async function showResults(query) {

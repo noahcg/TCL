@@ -16,9 +16,10 @@ const nav = [
 const dateFormat = new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 
 function loungeBrand(extraClass = '', current = true) {
+  const variants = extraClass ? ['footer'] : ['desktop', 'standard', 'tablet', 'phone'];
   return `<a class="lounge-brand${extraClass ? ` ${extraClass}` : ''}" href="/"${current ? ' aria-current="page"' : ''} aria-label="The Cascade Lounge">
-    <span class="lounge-brand-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-    <span class="lounge-wordmark" aria-hidden="true"><span class="lounge-wordmark-the">The</span><span class="lounge-wordmark-name">Cascade Lounge</span><span class="lounge-brand-star"></span><span class="lounge-wordmark-caption">DESIGN · COLOR · LAYOUT</span></span>
+    <svg class="lounge-brand-bars" viewBox="16 7.5 64 81" preserveAspectRatio="none" aria-hidden="true" focusable="false"><image href="/assets/favicon.svg" width="96" height="96"/></svg>
+    <svg class="lounge-wordmark" aria-hidden="true" focusable="false">${variants.map(variant => `<use class="wordmark-${variant}" href="/assets/lounge-wordmark.svg#${variant}" width="100%" height="100%"/>`).join('')}</svg>
   </a>`;
 }
 
@@ -129,6 +130,9 @@ ${imageUrl ? `<meta property="og:image" content="${e(imageUrl)}">
 <meta name="twitter:image:alt" content="${e(image.alt)}">` : ''}
 ${siteUrl ? `<link rel="alternate" type="application/atom+xml" title="The Cascade Lounge — CSS Tutorials" href="${e(new URL('/feed.xml',siteUrl).href)}">` : ''}
 ${!robots?.includes('noindex') ? structuredData({ path, title:seo.title, description, siteUrl, image, entry, guideParent, items, breadcrumbs }) : ''}
+<link rel="preload" href="/assets/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+${homepage ? '<link rel="preload" href="/assets/newsreader-italic.woff2" as="font" type="font/woff2" crossorigin>' : ''}
 ${homepage ? '<link rel="preload" as="image" href="/assets/tcl-homepage-background.webp" fetchpriority="high">' : ''}
 ${stageArt ? `<link rel="preload" as="image" href="/assets/tcl-${stageArt}-hero.webp" fetchpriority="high">` : ''}
 ${article && image ? `<link rel="preload" as="image" href="${e(image.path)}" fetchpriority="high">` : ''}
@@ -136,11 +140,11 @@ ${article && image ? `<link rel="preload" as="image" href="${e(image.path)}" fet
 ${homepage ? '<link rel="stylesheet" href="/assets/home-background/home-background.css">\n<script type="module" src="/assets/home-background/home-background.js"></script>' : ''}
 ${homepage ? '<link rel="stylesheet" href="/assets/css-in-action.css"><link rel="stylesheet" href="/assets/article-demos.css">\n<script type="module" src="/assets/css-in-action.js"></script>' : ''}
 ${interior === 'quick-index' ? '<link rel="stylesheet" href="/assets/quick-wins.css">' : ''}
-${interior === 'resources-index' ? '<link rel="stylesheet" href="/assets/resources.css">\n<script type="module" src="/assets/resources.js"></script>' : ''}
+${interior === 'resources-index' ? '<link rel="stylesheet" href="/assets/resources.css">\n<script type="module" blocking="render" src="/assets/resources.js"></script>' : ''}
 ${usesDemos(guideView || entry) ? '<link rel="stylesheet" href="/assets/layout-lab/lab.css">' : ''}
 ${(guideView ? hasLiveDemos(guideView.demoIds) : usesDemos(entry)) ? '<link rel="stylesheet" href="/assets/layout-lab/windows.css"><script type="module" src="/assets/layout-lab/lab.js"></script>' : ''}
 ${guideView ? '<link rel="stylesheet" href="/assets/visual-guide.css"><script type="module" src="/assets/visual-guide.js"></script>' : ''}
-<script type="module" src="/assets/site.js"></script>
+<script type="module"${['quick-index', 'articles-detail'].includes(interior) || path === '/search/' ? ' blocking="render"' : ''} src="/assets/site.js"></script>
 ${analytics || gaMeasurementId ? `<script type="module" src="/assets/analytics.js"${analytics ? ' data-vercel="true"' : ''}${gaMeasurementId ? ` data-ga-measurement-id="${e(gaMeasurementId)}"` : ''}></script>` : ''}
 </head>
 <body class="site-page ${homepage ? 'home-page' : interior ? `interior-page ${interior}${collection}${guideClass}` : 'utility-page'}">

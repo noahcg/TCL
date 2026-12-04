@@ -180,11 +180,11 @@ test('button hovers stay clean and decorative link icons never become underlined
   await page.goto('/');
   for (const button of await page.locator('.home-button').all()) {
     const resting = await button.evaluate(element => getComputedStyle(element).backgroundColor);
+    const bounds = await button.boundingBox();
     await button.hover();
-    const hovered = await button.evaluate(element => ({ background: getComputedStyle(element).backgroundColor,
-      decoration: getComputedStyle(element).textDecorationLine }));
-    expect(hovered.decoration).toBe('none');
-    expect(hovered.background).not.toBe(resting);
+    await expect.poll(() => button.evaluate(element => getComputedStyle(element).backgroundColor)).not.toBe(resting);
+    await expect(button).toHaveCSS('text-decoration-line', 'none');
+    expect(await button.boundingBox()).toEqual(bounds);
     await page.mouse.move(0, 0);
   }
   await expect(page.locator('.home-button-primary > svg.link-icon')).toHaveAttribute('aria-hidden', 'true');
