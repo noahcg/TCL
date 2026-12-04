@@ -99,6 +99,7 @@
 .cp-button-stage { display: grid; justify-items: center; padding-block: clamp(1rem, 5cqi, 2.4rem); }
 
 /* Source: theme */
+/* The nested preview inherits these tokens until it sets its own data-theme. */
 .cp-theme[data-theme="daylight"] {
   color-scheme: light;
   --surface: #fff5df; --surface-raised: #fffaf0; --text: #29392e;
@@ -119,6 +120,34 @@
   --surface: #33251f; --surface-raised: #483429; --text: #fff0de;
   --accent: #efae95; --on-accent: #33251f; --border: #bb947d;
 }
+
+/* Source: theme-example */
+.cp-theme-boundary, .cp-theme-sample {
+  padding: clamp(.65rem, 2cqi, 1rem);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+.cp-theme-boundary { background: var(--surface); }
+.cp-theme-samples {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: .65rem;
+  margin-block-start: .6rem;
+}
+.cp-theme-sample { background: var(--surface-raised); }
+.cp-theme-accent {
+  display: inline-block;
+  padding: .25em .65em;
+  border: 1px solid transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: .875em/1.5 var(--mono, monospace);
+}
+@media (forced-colors: active) {
+  .cp-theme-accent { border-color: CanvasText; }
+}
+
+/* Source: theme-app */
 .cp-app {
   --button-bg: var(--accent);
   --button-color: var(--on-accent);
@@ -156,7 +185,6 @@
 }
 .cp-secondary { --button-bg: var(--surface-raised); --button-color: var(--text); --button-border-color: var(--border); }
 .cp-app .cp-button { margin-block-start: .35rem; }
-.cp-nested { margin-block-start: .8rem; padding-inline-start: min(5%, 1.25rem); }
 
 /* Source: density */
 .cp-collection {

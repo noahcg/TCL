@@ -30,11 +30,11 @@ const inspection = text => text ? `<div class="lab-readout" data-readout>${text}
 const card = (draggable = false) => `<div class="cp-container"><div class="cp-card"><div class="cp-card-art" aria-hidden="true"></div><div><strong>Layout that fits</strong><p>Give the card room and its image moves beside the text.</p><span class="cp-badge">Layout</span></div></div>${draggable ? '<span class="cp-resize" data-drag aria-hidden="true" hidden>↔</span>' : ''}</div>`;
 const collection = `<div class="cp-collection"><strong class="cp-demo-title">Listening shelf</strong><div class="cp-toolbar"><label hidden>Find a record<input type="search" data-search placeholder="Filter by name"></label><span class="cp-badge" data-count>3 records</span><button type="button" data-clear hidden>Clear search</button></div><ul>${[['Blue in Green', 'Ballad · 1959'], ['Maiden Voyage', 'Post-bop · 1965'], ['The Sidewinder', 'Hard bop · 1964']].map(([name, info]) => `<li data-record><strong>${name}</strong><small>${info}</small></li>`).join('')}</ul></div>`;
 
-function app(title, theme = 'daylight', full = false) {
-  return `<section class="cp-theme cp-app" data-theme="${theme}" aria-label="${title}"><header><strong class="cp-demo-title">${title}</strong><nav aria-label="${title} links"><a href="/articles/">Articles</a><a href="/quick-wins/">Quick Wins</a></nav></header>
-  <div class="cp-app-content">${full ? card() : '<div class="cp-tile"><strong>CSS layouts</strong><p>Practical examples for your next project.</p><span class="cp-badge">Guide</span></div>'}
+function app(title) {
+  return `<section class="cp-theme cp-app" data-theme="daylight" aria-label="${title}"><header><strong class="cp-demo-title">${title}</strong><nav aria-label="${title} links"><a href="/articles/">Articles</a><a href="/quick-wins/">Quick Wins</a></nav></header>
+  <div class="cp-app-content">${card()}
   <div class="cp-tile"><strong>CSS techniques</strong><p>Save a pattern or browse the collection.</p><a class="cp-button" href="/topics/">Browse topics</a> <a class="cp-button cp-secondary" href="/resources/">References</a></div></div>
-  ${full ? '<label class="cp-signals" hidden>Reading goal <input type="range" min="0" max="100" value="35" data-goal></label>' + progress : ''}<p class="cp-message">The theme applies to this interface.</p></section>`;
+  <label class="cp-signals" hidden>Reading goal <input type="range" min="0" max="100" value="35" data-goal></label>${progress}<p class="cp-message">The theme applies to this interface.</p></section>`;
 }
 
 const demos = {
@@ -54,11 +54,17 @@ const demos = {
     readout: 'The sample button uses the default styling.',
   },
   theme: {
-    title: 'Contextual themes',
-    settings: group('Theme boundaries', select('outer', 'Outer theme', themes) + select('inner', 'Nested theme', [themes[2], ...themes.filter(theme => theme !== themes[2])])),
-    stage: `<div class="cp-theme cp-theme-boundary" data-theme="daylight">${app('The reading room').replace(' data-theme="daylight"', '')}<div class="cp-nested">${app('The reference desk', 'after')}</div></div>`,
-    readout: 'Outer theme: Daylight. Nested theme: After Hours.',
-    source: ['theme', 'button'],
+    title: 'Theme inheritance',
+    settings: group('Theme controls', select('outer', 'Parent theme', themes) + select('inner', 'Nested theme', [['inherit', 'Inherit from parent'], ...themes])),
+    controlsFirst: true,
+    stage: `<div class="cp-theme cp-theme-boundary" data-theme="daylight">
+      <strong>Parent scope <span data-parent-theme>· Daylight</span></strong>
+      <div class="cp-theme-samples">
+        <div class="cp-theme-sample"><strong>Parent preview</strong><p>Uses the parent theme.</p><span class="cp-theme-accent">--accent</span></div>
+        <div class="cp-theme cp-theme-sample cp-nested"><strong>Nested preview</strong><p data-nested-theme role="status">Inherits Daylight from the parent.</p><span class="cp-theme-accent">--accent</span></div>
+      </div>
+    </div>`,
+    source: ['theme', 'theme-example'],
   },
   density: {
     title: 'Layout density',
@@ -125,9 +131,9 @@ const demos = {
       group('Layout', range('density', 'Density', 1, .65, 1.5, .05) + range('space', 'Base spacing (px)', 16, 10, 24) + range('radius', 'Corner radius (px)', 0, 0, 24) +
       range('type', 'Typography scale (%)', 100, 90, 125, 5) + range('padding', 'Component padding (px)', 12, 8, 22) + range('width', 'Requested width (px)', 640, 280, 800) + action('reset-group', 'Reset layout', 'layout')) +
       group('Motion', range('duration', 'Animation duration (ms)', 600, 0, 2000, 50) + check('reduce', 'Demonstrate reduced motion') + action('reset-group', 'Reset motion', 'motion')),
-    stage: `<div class="cp-system">${app('The Cascade Lounge preview', 'daylight', true)}</div>`,
+    stage: `<div class="cp-system">${app('The Cascade Lounge preview')}</div>`,
     readout: 'Daylight uses its theme accent and the default layout and motion settings.',
-    source: ['theme', 'button', 'container', 'typed', 'system'],
+    source: ['theme', 'theme-app', 'button', 'container', 'typed', 'system'],
   },
 };
 
@@ -144,9 +150,10 @@ export function renderCustomPropertiesDemo(id) {
     exampleLabel: spec.title + ' CSS',
   });
   const resizable = ['cp-container', 'cp-system'].includes(id);
+  const stage = `<div class="lab-stage"><div class="lab-window cp-stage">${spec.stage}</div></div>`;
+  const inspector = spec.settings ? controls(spec.title, spec.settings, readout) : `<div class="lab-controls cp-inspector">${readout}</div>`;
   return `<figure class="layout-demo cp-demo${resizable ? ' lab-resizable' : ''}" data-cp="${id.slice(3)}" aria-label="${spec.title}">
-    <div class="lab-stage"><div class="lab-window cp-stage">${spec.stage}</div></div>
-    ${spec.settings ? controls(spec.title, spec.settings, readout) : `<div class="lab-controls cp-inspector">${readout}</div>`}
+    ${spec.controlsFirst ? inspector + stage : stage + inspector}
     <div class="lab-panels"><div class="lab-source">${panel}</div></div>
   </figure>`;
 }

@@ -99,11 +99,18 @@ function start(figure) {
       readout(`Text contrast: ${ratio.toFixed(2)}:1 · ${ratio >= 4.5 ? 'Pass' : 'Fail'} for WCAG AA normal text.`);
     },
     theme() {
-      $('.cp-theme-boundary').dataset.theme = value('outer');
-      $('.cp-nested .cp-app').dataset.theme = value('inner');
-      config.push(cssBlock('.cp-theme-boundary', resolvedTheme($('.cp-theme-boundary'))));
-      config.push(cssBlock('.cp-nested .cp-app', resolvedTheme($('.cp-nested .cp-app'))));
-      readout(`Outer theme: ${label('outer')}. Nested theme: ${label('inner')}. Each app receives its nearest theme's semantic values.`);
+      const parent = $('.cp-theme-boundary');
+      const nested = $('.cp-nested');
+      const inherits = value('inner') === 'inherit';
+      parent.dataset.theme = value('outer');
+      $('[data-parent-theme]').textContent = '· ' + label('outer');
+      if (inherits) delete nested.dataset.theme;
+      else nested.dataset.theme = value('inner');
+      const status = inherits ? `Inherits ${label('outer')} from the parent.` : `Uses its own ${label('inner')} theme.`;
+      const caption = $('[data-nested-theme]');
+      if (caption.textContent !== status) caption.textContent = status;
+      config.push(cssBlock('.cp-theme-boundary', resolvedTheme(parent)));
+      if (!inherits) config.push(cssBlock('.cp-nested', resolvedTheme(nested)));
     },
     density() {
       apply('.cp-collection', { '--density': value('density') });

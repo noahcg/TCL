@@ -146,15 +146,31 @@ test('inheritance, button presets, scoped themes, density and native state selec
 
   await page.goto(route + 'themes-and-layout/');
   const theme = demo('theme');
+  const parent = theme.locator('.cp-theme-boundary');
+  const nested = theme.locator('.cp-nested');
+  const status = nested.getByRole('status');
+  const configuration = theme.locator('[data-configuration]');
+  await expect(theme.getByLabel('Nested theme')).toHaveValue('inherit');
+  await expect(status).toHaveText('Inherits Daylight from the parent.');
   for (const name of ['golden', 'after', 'espresso', 'daylight']) {
-    await theme.getByLabel('Outer theme').selectOption(name);
-    await expect(theme.locator('.cp-theme-boundary')).toHaveAttribute('data-theme', name);
-    expect(await value(theme.locator('.cp-nested .cp-app'), '--surface')).toBe('#202e27');
+    await theme.getByLabel('Parent theme').selectOption(name);
+    await expect(parent).toHaveAttribute('data-theme', name);
+    expect(await value(nested, '--accent')).toBe(await value(parent, '--accent'));
   }
   await theme.getByLabel('Nested theme').selectOption('espresso');
-  expect(await value(theme.locator('.cp-nested .cp-app'), '--surface')).toBe('#33251f');
+  await expect(status).toHaveText('Uses its own Espresso theme.');
+  await theme.getByLabel('Parent theme').selectOption('golden');
+  expect(await value(nested, '--accent')).toBe('#efae95');
+  expect(await value(parent, '--accent')).toBe('#783817');
+  await expect(configuration).toContainText('.cp-nested {');
+  await theme.getByLabel('Nested theme').selectOption('inherit');
+  await expect(status).toHaveText('Inherits Golden Hour from the parent.');
+  expect(await value(nested, '--accent')).toBe('#783817');
+  await expect(configuration).not.toContainText('.cp-nested {');
+  await theme.getByLabel('Nested theme').selectOption('after');
   await theme.getByRole('button', { name: /Reset/ }).click();
-  await expect(theme.locator('.cp-nested .cp-app')).toHaveAttribute('data-theme', 'after');
+  await expect(status).toHaveText('Inherits Daylight from the parent.');
+  await expect(nested).not.toHaveAttribute('data-theme');
 
   const density = demo('density');
   for (const [preset, setting] of [['Compact', '0.65'], ['Spacious', '1.5'], ['Comfortable', '1']]) {
@@ -336,5 +352,10 @@ test('unenhanced article keeps the specimen and source visible', async ({ browse
     await oldLink.press('Enter');
     await expect(page.locator('.guide-nav [aria-current=page]')).toHaveText('Themes & Layout');
     await expect(page.locator('[data-cp=container]')).toBeVisible();
+    const theme = page.locator('[data-cp=theme]');
+    await expect(theme.getByRole('status')).toHaveText('Inherits Daylight from the parent.');
+    await expect(theme.getByRole('combobox')).toHaveCount(0);
+    await theme.locator('summary').click();
+    await expect(theme.getByLabel('Theme inheritance CSS')).toContainText('--accent');
   } finally { await context.close(); }
 });
