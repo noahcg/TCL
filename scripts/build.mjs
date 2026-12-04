@@ -98,6 +98,7 @@ for (const [font, source, target] of fonts) {
 }
 await copyFile(join('node_modules', 'mdn-data', 'LICENSE'), join(directory, 'assets', 'mdn-data-license.txt'));
 await copyFile(join('node_modules', '@vercel/analytics', 'dist/index.mjs'), join(directory, 'assets', 'vercel-analytics.js'));
+await copyFile(join('node_modules', '@vercel/analytics', 'dist/index.mjs.map'), join(directory, 'assets', 'index.mjs.map'));
 await copyFile(join('node_modules', '@vercel/analytics', 'LICENSE'), join(directory, 'assets', 'vercel-analytics-license.txt'));
 await writeFile(join(directory, 'search-index.json'), JSON.stringify(index));
 if (publishing) {
