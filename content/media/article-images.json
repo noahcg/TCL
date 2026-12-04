@@ -204,6 +204,18 @@
       "sha256": "d81e5d807b39b2041802c5e0f510a9f75d5154a333acc26706613478eb0a51e1",
       "generatedBy": "ChatGPT ImageGen",
       "prompt": "Use case: stylized-concept. Create an original 2:1 horizontal editorial cover for The Cascade Lounge's CSS Flexbox visual guide. Tight near-overhead studio photograph of an architectural material study: two parallel lines of substantial hand-glazed rectangular ceramic blocks in different widths, arranged directly on matte dark forest-green plaster. The first line fits three blocks with evenly spaced seams; the second has two and visibly open space at the right, suggesting wrapping and free space. An elegant composition of warm ivory, muted olive and burnt orange, with olive-green surroundings. Raking afternoon sunlight, subtle glaze and clay texture, crisp readable silhouettes, disciplined geometry and softer shadows. Fill the frame with the arrangement while keeping all blocks inside the central 80% for a wide crop. No tray, rails, tabletop props, lettering, numerals, arrows, logos, or watermark."
+    },
+    "css-custom-properties": {
+      "title": "CSS Custom Properties: The True Power of CSS Variables",
+      "sourceHash": "563244204e8881fb2010f4416fdb0c684794a8d7f8f824ad9d0f2c7e44d810e9",
+      "path": "/assets/articles/css-custom-properties-c3dd0585c19c825e.jpg",
+      "width": 1200,
+      "height": 630,
+      "type": "image/jpeg",
+      "alt": "A terracotta circle branches into gold and cream nodes and modular cards, with a dashed branch marking a local override.",
+      "sha256": "c3dd0585c19c825ec1a7633a83d5055223c9b80a391e944d46ea6cdaf15ac529",
+      "generatedBy": "openai:imagegen",
+      "prompt": "Wide, text-free mid-century editorial illustration with a 1960s jazz sleeve influence. Thin gold paths connect a large terracotta node to cream, orange and gold nodes and interface modules. An alternate branch depicts an override. Deep espresso background, crisp geometry and restrained print grain."
     }
   }
 }

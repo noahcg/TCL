@@ -20,7 +20,7 @@
       {"title": "Debug the winning declaration", "text": "Inspect the element in browser developer tools and find the declaration that actually applies. Check whether competing rules belong to different origins or cascade layers before comparing selector weights. Specificity explains only part of the decision. A deliberate layer order can keep resets, component styles and intentional overrides understandable as a project grows."},
       {"title": "Choose selectors that describe intent", "text": "Use :is() to group alternatives and :where() when those alternatives should add no specificity. Use :has() when styling depends on a matching relationship, such as a card containing an image. These selectors are useful for different reasons; combining them blindly can make a rule harder to debug. Begin with the focused examples below, then test the selector against the actual markup."}
     ],
-    "articles": ["specificity", "the-layer-rule", "smart-selectors", "modern-resets"],
+    "articles": ["specificity", "the-layer-rule", "smart-selectors", "modern-resets", "css-custom-properties"],
     "quickWins": ["style-one-element-based-on-another"]
   },
   {
@@ -44,7 +44,7 @@
       {"title": "Give typography sensible limits", "text": "Use clamp() to express a minimum, a preferred fluid value and a maximum font size. Check the result with enlarged text and narrow screens rather than judging it only at one desktop width. text-wrap: balance can improve short headings, while text-box-trim addresses a separate issue: extra space from font metrics at the edges of the text box."},
       {"title": "Build a palette you can explain", "text": "color-mix() lets you derive related colors directly in CSS, such as a quieter surface from an existing palette color. The interpolation space changes the result, so compare the actual rendered colors. A related color is not automatically readable: check the foreground against its final background. For text trimming, start with the current Quick Win and consult the correction on the older text-spacing article."}
     ],
-    "articles": ["color-mix", "text-margin-trim"],
+    "articles": ["color-mix", "text-margin-trim", "css-custom-properties"],
     "quickWins": ["create-fluid-typography-that-scales", "balance-multi-line-headings-automatically", "trim-unwanted-spacing-from-text-edges"]
   },
   {

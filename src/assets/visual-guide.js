@@ -18,7 +18,12 @@ if (bar) {
     viewportWidth = clientWidth;
     contentWidth = scrollWidth;
   };
-  const observer = new ResizeObserver(syncSize);
+  let frame;
+  const observer = new ResizeObserver(() => {
+    // Changing the scroll hint can resize the observed bar.
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(syncSize);
+  });
   observer.observe(bar);
   observer.observe(nav.firstElementChild);
   syncSize();

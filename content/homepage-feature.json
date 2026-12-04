@@ -135,6 +135,13 @@
       "demoTitle": "A goodbye with a little grace",
       "demoDescription": "Opacity and discrete display changes cooperate so the panel can enter and leave smoothly without timeout-based removal."
     },
+    "css-custom-properties": {
+      "topic": "CSS custom properties",
+      "headline": "Show how a nested component inherits its color",
+      "explanation": "Switch the outer accent, then give the nested component its own color. Only the elements that inherit a declaration respond to it.",
+      "demoTitle": "Custom property inheritance",
+      "demoDescription": "Two independent switches show an inherited accent and a local override."
+    },
     "sibling-index": {
       "topic": "Sibling staggering",
       "headline": "A whole list, one motion budget",

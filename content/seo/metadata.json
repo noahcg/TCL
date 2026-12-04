@@ -1,4 +1,8 @@
 {
+  "/articles/css-custom-properties/": {
+    "title": "CSS Custom Properties: The True Power of CSS Variables",
+    "description": "Learn how CSS custom properties power dynamic themes, configurable components, responsive layouts, animations, and scalable design systems through interactive examples."
+  },
   "/": {
     "title": "CSS Tutorials, Examples and Front-End Guides",
     "description": "Learn modern CSS with practical tutorials, interactive examples and reusable snippets. Explore responsive layout, selectors, typography and animation."

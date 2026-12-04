@@ -1,4 +1,5 @@
 import { parseFragment } from 'parse5';
+import { customPropertiesDemos } from './custom-properties.mjs';
 import { flexboxDemos, patternIds } from './flexbox.mjs';
 
 export const examples = new Map(Object.entries(flexboxDemos).map(([id,spec]) => [id,{ ...spec, skin:'flexbox.css' }]));
@@ -20,7 +21,7 @@ export function markersIn(html) {
     const match = /^::demo\[([a-z0-9]+(?:-[a-z0-9]+)*)\]$/.exec(text);
     if (!match) throw new Error('Invalid demo marker: '+text);
     const id = match[1];
-    const spec = examples.get(id) || indexes.get(id);
+    const spec = examples.get(id) || indexes.get(id) || customPropertiesDemos.get(id);
     if (!spec) throw new Error('Unknown article demo: '+id);
     const { startOffset, endOffset } = node.sourceCodeLocation;
     markers.push({ id, title:spec.title, startOffset, endOffset });

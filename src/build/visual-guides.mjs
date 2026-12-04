@@ -13,6 +13,7 @@ export function compileGuide(entry) {
   const check = (ok, message) => assert(ok, `${entry.slug} guide: ${message}`);
   check(entry.type === 'article' && entry.format === 'markdown' && !entry.provenance, 'expected authored Markdown article');
   check(Array.isArray(definition?.sections) && definition.sections.length > 1, 'expected at least two sections');
+  check(definition.chapterLayout == null || definition.chapterLayout === 'article', 'invalid chapter layout');
 
   const document = parseFragment(entry.html, { sourceCodeLocationInfo: true });
   const headingOffsets = new Map(document.childNodes.filter(heading).map(node => [attr(node, 'id'), node.sourceCodeLocation.startOffset]));
@@ -79,7 +80,7 @@ export function compileGuide(entry) {
     view.demoIds = markersIn(view.html).map(marker => marker.id);
     view.searchText = htmlText(view.html.replace(/<p>::demo\[[^\]]+\]<\/p>/g, ''));
   }
-  return { sections, pages, anchors };
+  return { sections, pages, anchors, chapterLayout:definition.chapterLayout };
 }
 
 export function outlineGuide(html) {

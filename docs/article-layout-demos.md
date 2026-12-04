@@ -39,6 +39,7 @@ All public paths start with `/articles/flexbox-real-world-layouts/`. In Studio, 
 
 ### Rendering, publishing and accessibility
 
+- Use `visualGuide.chapterLayout: "article"` for primary chapters that share the article hero and show a reading rail whenever chapter headings are available.
 - `src/build/visual-guides.mjs` validates the route definitions and partitions the original HTML. `detailRoutes()` in `src/build/pages.mjs` renders the same route data for the static build and private Studio preview.
 - The main section is the original article hero. Secondary routes share a compact header and breadcrumbs. Native links drive navigation and browser history. Layout Patterns remains marked as the current location on a pattern page, where the breadcrumb identifies the exact page. Local contents use actual headings. Legacy fragments on the original URL direct readers to the new anchor, with a real link at the fragment target when scripting is disabled.
 - The guide bar scrolls horizontally when its links exceed the available width. It sticks only when viewport height leaves room for reading, tracks its height for anchor and focus clearance, and uses native link focus and history. Check hover, focus, active underlines, theme contrast, reduced motion and reflow at 320 CSS px and zoom.

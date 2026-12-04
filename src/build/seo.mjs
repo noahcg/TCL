@@ -49,7 +49,7 @@ export function structuredData({ path, title, description, siteUrl, image, entry
   if (article) {
     node.headline = entry.title;
     node.mainEntityOfPage = url;
-    node.articleSection = entry.type === 'article' ? 'CSS Articles' : 'CSS Quick Wins';
+    node.articleSection = entry.type === 'article' ? (entry.category || 'CSS Articles') : 'CSS Quick Wins';
     node.about = entryTopics(entry).map(topic => ({ '@type':'Thing', name:topic.title, url:absolute(topicPath(topic)) }));
     if (entry.date) node.datePublished = entry.date;
     if (entry.updatedAt) node.dateModified = entry.updatedAt;

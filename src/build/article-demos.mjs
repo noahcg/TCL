@@ -157,6 +157,40 @@ export const articleDemos = {
     support: 'text-box-trim: trim-both',
     fallback: 'Both specimens retain their original line boxes in this browser. The article’s older property name needs editorial review.',
   },
+  'css-custom-properties': {
+    help: 'Switch the outer accent, then give the nested component an independent accent.',
+    result: 'The nested border follows the outer accent until a local declaration supplies a different value.',
+    fallback: 'The default accent remains visible in browsers without support for :has().',
+    support: 'selector(:has(*))',
+    html: `${check('ad-accent-scope','Switch the outer accent')}${check('ad-accent-override','Override the nested accent')}<div class="ad-variable-scope"><strong>Outer scope</strong><div class="ad-variable-child"><strong>Nested component</strong><span class="ad-variable-inherited">Inherits the outer accent</span><span class="ad-variable-override">Uses a local override</span></div></div>`,
+    css: `.ad-variable-scope {
+  --scope-accent: #a44925;
+}
+
+.ad-css-custom-properties:has(#ad-accent-scope:checked) .ad-variable-scope {
+  --scope-accent: #426747;
+}
+
+.ad-css-custom-properties:has(#ad-accent-override:checked) .ad-variable-child {
+  --scope-accent: #675086;
+}
+
+.ad-variable-scope, .ad-variable-child {
+  border-inline-start: .4rem solid var(--scope-accent);
+  padding: .65rem .8rem;
+  background: #fff9eb;
+}
+
+.ad-variable-child { margin-block-start: .6rem; }
+.ad-variable-inherited { display: block; }
+.ad-variable-override { display: none; }
+.ad-css-custom-properties:has(#ad-accent-override:checked) .ad-variable-inherited { display: none; }
+.ad-css-custom-properties:has(#ad-accent-override:checked) .ad-variable-override { display: block; }
+
+@supports not selector(:has(*)) {
+  .ad-css-custom-properties .ad-control { display: none; }
+}`,
+  },
   'flexbox-real-world-layouts': {
     help: 'Toggle wrapping to see the same cards share one scrollable line or move onto additional lines.',
     result: 'Cards preserve their preferred width and form another line when they run out of space.',

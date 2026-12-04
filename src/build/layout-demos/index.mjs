@@ -6,6 +6,9 @@ import { highlightCode } from '../highlight.mjs';
 import { fillSlots, previewCSS, tokenPattern } from '../../layout-lab/slots.js';
 import { examples as registry, indexes, markersIn } from './registry.mjs';
 
+import { codePanel, selectFrame } from './chrome.mjs';
+import { customPropertiesDemos, renderCustomPropertiesDemo } from './custom-properties.mjs';
+
 const base = '/assets/layout-lab/';
 export const usesDemos = entry => Boolean(entry?.demoIds?.length);
 const options = spec => (spec.controls || []).map(({key,label,values,group,technical})=>({
@@ -52,11 +55,6 @@ function host(id,html) {
   const decoration = skin ? `<link rel="stylesheet" href="${base}${e(skin)}">` : '';
   return `<div class="lab-host" data-example="${id}"><template shadowrootmode="open"><link rel="stylesheet" href="${base}sample.css">${decoration}<link rel="stylesheet" href="${base}defaults.css"><div class="sample">${specimen(html,id)}</div></template></div>`;
 }
-function codePanel(language, highlighted, open = false) {
-  const label = language.toUpperCase();
-  return `<details class="lab-code code-block" data-language="${language}"${open ? ' open' : ''}><summary>${label}</summary><button class="copy" type="button" hidden>Copy ${label}</button><div data-copy-feedback></div><pre tabindex="0" aria-label="${label} example">${highlighted}</pre></details>`;
-}
-
 function anatomyPanel(regions) {
   if (!regions) return '';
   const rows = regions.map(([selector,note]) =>
@@ -81,10 +79,7 @@ function controlsPanel(spec, controls) {
   const settings = [...groups].map(([group, fields]) => {
     const selects = fields.map(({key,label,technical,values}) => `<label>
       ${technical ? `<code>${e(label)}</code>` : e(label)}
-      <span class="lab-select">
-        <select${technical?' class="lab-technical"':''} data-choice="${e(key)}">${values.map((v,i)=>`<option value="${i}">${e(v.label)}</option>`).join('')}</select>
-        <svg viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="m2 5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
-      </span>
+      ${selectFrame(`<select${technical?' class="lab-technical"':''} data-choice="${e(key)}">${values.map((v,i)=>`<option value="${i}">${e(v.label)}</option>`).join('')}</select>`)}
     </label>`).join('');
     return `<fieldset class="lab-group"><legend${fields.length === 1 ? ' class="visually-hidden"' : ''}>${e(group)}</legend><div class="lab-fields">${selects}</div></fieldset>`;
   });
@@ -133,6 +128,7 @@ function htmlVariants(id, spec, controls, values) {
   return {keys:varying.map(c=>c.key),templates};
 }
 export function renderDemo(id) {
+  if (customPropertiesDemos.has(id)) return renderCustomPropertiesDemo(id);
   if (indexes.has(id)) return patternIndex(indexes.get(id));
   const spec = registry.get(id);
   if (!spec) throw new Error(`Unknown article demo: ${id}`);
@@ -148,7 +144,7 @@ export function renderDemo(id) {
   return `<figure class="layout-demo${spec.compact?' lab-compact':''}${spec.width?' lab-resizable':''}${spec.boundary?' lab-boundary':''}" data-demo="${id}" aria-label="${e(spec.title)}">
     <div class="lab-stage${spec.scroll && !spec.height ? ' lab-track' : ''}"${!spec.height ? scrollLabel : ''}><div class="lab-window${spec.height?' lab-height':''}"${spec.height ? scrollLabel : ''}>${host(id,html)}</div></div>
     ${interactive ? controlsPanel(spec,controls) : ''}
-    ${spec.code?`<div class="lab-panels">${anatomyPanel(spec.anatomy)}<div class="lab-source">${spec.code==='both'?codePanel('html',highlightCode(html,'html')):''}${codePanel('css',highlighted,spec.liveCode)}</div></div>`:''}
+    ${spec.code?`<div class="lab-panels">${anatomyPanel(spec.anatomy)}<div class="lab-source">${spec.code==='both'?codePanel('html',highlightCode(html,'html')):''}${codePanel('css',highlighted,{open:spec.liveCode})}</div></div>`:''}
     ${interactive?`<template class="lab-model">${e(JSON.stringify(model))}</template>${variants.templates}`:''}
     ${spec.caption?`<figcaption>${e(spec.caption)}</figcaption>`:''}</figure>`;
 }
@@ -165,7 +161,7 @@ export function enhanceArticle(html,entry,render = renderDemo) {
 // draft opens the full interactive renderer in its own private page.
 export function formattingPreview(entry) {
   return enhanceArticle(entry.html,entry,id=>{
-    const component = registry.get(id) || indexes.get(id);
+    const component = registry.get(id) || indexes.get(id) || customPropertiesDemos.get(id);
     if (!component) throw new Error(`Unknown article demo: ${id}`);
     return `<p><strong>Layout demonstration</strong> · ${e(component.title)}</p>`;
   });

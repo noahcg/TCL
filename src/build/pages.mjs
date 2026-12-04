@@ -5,6 +5,7 @@ import { featuredArticle } from './article-media.mjs';
 import { cssInAction } from './css-in-action.mjs';
 import { seoMetadata, structuredData, topics, topicPath, topicEntries, entryTopics, relatedEntries } from './seo.mjs';
 
+import { hasCustomPropertiesDemos } from './layout-demos/custom-properties.mjs';
 import { enhanceArticle, hasLiveDemos, patternThumbnail, renderDemo, usesDemos } from './layout-demos/index.mjs';
 import { outlineGuide } from './visual-guides.mjs';
 
@@ -142,7 +143,8 @@ ${homepage ? '<link rel="stylesheet" href="/assets/css-in-action.css"><link rel=
 ${interior === 'quick-index' ? '<link rel="stylesheet" href="/assets/quick-wins.css">' : ''}
 ${interior === 'resources-index' ? '<link rel="stylesheet" href="/assets/resources.css">\n<script type="module" blocking="render" src="/assets/resources.js"></script>' : ''}
 ${usesDemos(guideView || entry) ? '<link rel="stylesheet" href="/assets/layout-lab/lab.css">' : ''}
-${(guideView ? hasLiveDemos(guideView.demoIds) : usesDemos(entry)) ? '<link rel="stylesheet" href="/assets/layout-lab/windows.css"><script type="module" src="/assets/layout-lab/lab.js"></script>' : ''}
+${hasLiveDemos((guideView || entry)?.demoIds || []) ? '<link rel="stylesheet" href="/assets/layout-lab/windows.css"><script type="module" src="/assets/layout-lab/lab.js"></script>' : ''}
+${hasCustomPropertiesDemos(guideView || entry) ? '<link rel="stylesheet" href="/assets/custom-properties.css"><script type="module" src="/assets/custom-properties.js"></script>' : ''}
 ${guideView ? '<link rel="stylesheet" href="/assets/visual-guide.css"><script type="module" src="/assets/visual-guide.js"></script>' : ''}
 <script type="module"${['quick-index', 'articles-detail'].includes(interior) || path === '/search/' ? ' blocking="render"' : ''} src="/assets/site.js"></script>
 ${analytics || gaMeasurementId ? `<script type="module" src="/assets/analytics.js"${analytics ? ' data-vercel="true"' : ''}${gaMeasurementId ? ` data-ga-measurement-id="${e(gaMeasurementId)}"` : ''}></script>` : ''}
@@ -199,6 +201,7 @@ export function home(entries) {
 }
 
 const articleDisplay = {
+  'css-custom-properties': { category: 'CSS Architecture', titlePhrase: 'CSS Variables' },
   'flexbox-real-world-layouts': {
     category: 'CSS Layout',
     deck: 'Learn how Flexbox aligns, sizes, and wraps items through 14 interactive layouts and reusable CSS.',
@@ -414,17 +417,21 @@ function articleActions(entry, sharePath = entry.path) {
   </div>`;
 }
 
-function articleHero(entry) {
+function articleHero(entry, { chapter, prefix = '' } = {}) {
   const display = articleDisplay[entry.slug] || {};
-  const title = e(entry.title);
-  const phrase = display.titlePhrase && e(display.titlePhrase);
+  const title = e(chapter ? chapter.label : entry.title);
+  const phrase = !chapter && display.titlePhrase && e(display.titlePhrase);
+  const deck = chapter ? chapter.summary : display.deck || entry.summary;
+  const breadcrumb = chapter
+    ? `<li><a href="${e(prefix + entry.path)}">${e(entry.title)}</a></li><li aria-current="page">${title}</li>`
+    : `<li aria-current="location">${title}</li>`;
   return `<header class="interior-article-lead${entry.image ? ' has-cover' : ''}">
-    <nav class="article-breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="/articles/">Articles</a></li>${display.category ? `<li>${e(display.category)}</li>` : ''}<li aria-current="location">${e(entry.title)}</li></ol></nav>
+    <nav class="article-breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="/articles/">Articles</a></li>${display.category ? `<li>${e(display.category)}</li>` : ''}${breadcrumb}</ol></nav>
     <div class="article-hero-grid">
       <div class="article-hero-copy">
         <h1 id="article-title">${phrase ? title.replace(phrase, `<span class="article-title-phrase">${phrase}</span>`) : title}</h1>
-        ${display.deck || entry.summary ? `<p class="interior-deck">${e(display.deck || entry.summary)}</p>` : ''}
-        <div class="article-hero-meta"><div class="entry-meta">${entry.author ? `<span>By ${e(entry.author)}</span>` : ''}${entry.status === 'draft' ? '<span>Draft preview</span>' : ''}${entry.difficulty ? `<span>${e(entry.difficulty)}</span>` : ''}${dateLabel(entry.date)}${entry.date ? '<span aria-hidden="true">·</span>' : ''}${readingTime(entry)}${entry.updatedAt ? `<span>Updated ${dateLabel(new Date(entry.updatedAt).toISOString().slice(0, 10))}</span>` : ''}</div>${entry.status === 'draft' ? '' : articleActions(entry)}</div>
+        ${deck ? `<p class="interior-deck">${e(deck)}</p>` : ''}
+        <div class="article-hero-meta"><div class="entry-meta">${entry.author ? `<span>By ${e(entry.author)}</span>` : ''}${entry.status === 'draft' ? '<span>Draft preview</span>' : ''}${entry.contentType ? `<span>${e(entry.contentType)}</span>` : ''}${entry.difficulty ? `<span>${e(entry.difficulty)}</span>` : ''}${dateLabel(entry.date)}${entry.date ? '<span aria-hidden="true">·</span>' : ''}${readingTime(chapter || entry)}${entry.updatedAt ? `<span>Updated ${dateLabel(new Date(entry.updatedAt).toISOString().slice(0, 10))}</span>` : ''}</div>${entry.status === 'draft' ? '' : articleActions(entry, chapter?.path)}</div>
       </div>
       ${entry.image ? `<img class="article-cover" src="${e(entry.image.path)}" width="${entry.image.width}" height="${entry.image.height}" alt="${e(entry.image.alt)}" fetchpriority="high">` : ''}
     </div>
@@ -541,13 +548,14 @@ function guideReading(entry, view, prefix) {
 function guideDetail(entry, entries, view, breadcrumbs, prefix) {
   const home = view.path === entry.path;
   const { html, names, excerpt } = guideReading(entry,view,prefix);
-  const contents = names.length > 2;
+  const articleLayout = entry.guide.chapterLayout === 'article' && !view.sectionPath;
+  const contents = names.length > (articleLayout ? 0 : 2);
   const legacy = home ? [...entry.guide.anchors].filter(([,target]) => target.path !== entry.path) : [];
   const related = view.related?.length ? `<aside class="related-reading" aria-labelledby="guide-related-title"><h2 id="guide-related-title">Related patterns</h2><ul>${view.related.map(pattern =>
     `<li><a href="${e(prefix + pattern.path)}">${e(pattern.title)}</a></li>`).join('')}</ul></aside>` : '';
   const parent = view.sectionPath && entry.guide.sections.find(section => section.path === view.sectionPath);
   return `<article class="detail visual-guide">
-    ${home ? articleHero(entry) : `<header class="guide-lead"${view.demo ? ` id="${e(view.anchor)}"` : ''}>
+    ${home || articleLayout ? articleHero(entry, { chapter: home ? undefined : view, prefix }) : `<header class="guide-lead"${view.demo ? ` id="${e(view.anchor)}"` : ''}>
       ${guideBreadcrumbs(breadcrumbs,prefix)}
       <h1 id="article-title">${e(view.demo ? view.title : view.label)}</h1>
       ${view.categories ? '' : excerpt || `<p>${e(view.summary)}</p>`}

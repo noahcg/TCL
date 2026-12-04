@@ -216,10 +216,18 @@ test('home leads to an article with a directly addressable section', async ({ pa
   await featuredTitle.click();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   const contents = page.getByRole('navigation', { name: 'On this page' });
-  if (await contents.locator('details:not([open])').count()) await contents.locator('summary').click();
-  const section = contents.getByRole('link').first();
-  const hash = await section.getAttribute('href');
-  await section.click();
+  let hash;
+  if (await contents.count()) {
+    if (await contents.locator('details:not([open])').count()) await contents.locator('summary').click();
+    const section = contents.getByRole('link').first();
+    hash = await section.getAttribute('href');
+    await section.click();
+  } else {
+    // A short guide chapter can have addressable headings without an outline.
+    const id = await page.locator('.prose h2[id]').first().getAttribute('id');
+    hash = '#' + id;
+    await page.goto(destination + hash);
+  }
   await page.reload();
   expect(new URL(page.url()).pathname + new URL(page.url()).hash).toBe(destination + hash);
   await expect(page.locator('.prose pre').first()).toBeVisible();

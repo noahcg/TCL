@@ -2,6 +2,13 @@
   "version": 1,
   "proposals": [
     {
+      "articleSlug": "css-custom-properties",
+      "title": "Compare an inherited accent with a local override",
+      "interaction": "Change the outer accent and toggle the inner override independently.",
+      "result": "The nested component follows the outer accent until it declares a value of its own.",
+      "fallback": "The default example remains readable when the browser cannot update the native state selectors."
+    },
+    {
       "articleSlug": "flexbox-real-world-layouts",
       "title": "When cards run out of room",
       "interaction": "Toggle wrapping to compare the same cards with and without line breaks.",

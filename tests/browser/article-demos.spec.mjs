@@ -30,7 +30,16 @@ for (const [id, demo] of Object.entries(articleDemos)) {
     const breakdown = page.getByRole('link', { name:'Read the full breakdown' });
     if (articles.some(article=>article.slug===id)) await expect(breakdown).toHaveAttribute('href', `/articles/${id}/`);
     else await expect(breakdown).toHaveCount(0);
-    if (id === 'flexbox-real-world-layouts') {
+    if (id === 'css-custom-properties') {
+      const child = workbench.locator('.ad-variable-child');
+      await workbench.getByLabel('Switch the outer accent').check();
+      await expect(child).toHaveCSS('border-inline-start-color', 'rgb(66, 103, 71)');
+      await workbench.getByLabel('Override the nested accent').check();
+      await expect(child).toHaveCSS('border-inline-start-color', 'rgb(103, 80, 134)');
+      await workbench.getByLabel('Switch the outer accent').uncheck();
+      await expect(child).toHaveCSS('border-inline-start-color', 'rgb(103, 80, 134)');
+      await expect(child.getByText('Uses a local override')).toBeVisible();
+    } else if (id === 'flexbox-real-world-layouts') {
       const cards = page.locator('.ad-flexbox-lines');
       await expect(cards).toHaveCSS('flex-wrap','wrap');
       await page.getByLabel('Allow cards to wrap').uncheck();

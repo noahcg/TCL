@@ -360,3 +360,46 @@ test('all six troubleshooting corrections change real layout',async({page,studio
     else expect(corrected,id).toBeLessThan(initial-1);
   }
 });
+
+test('Custom Properties uses the same Lab surfaces, controls and source as Flexbox', async ({page, studio}, testInfo) => {
+  await page.setViewportSize({width: 1280, height: 900});
+  const styles = async example => example.evaluate(node => {
+    const properties = {
+      '.lab-stage': ['marginInlineStart', 'backgroundColor'],
+      '.lab-window': ['backgroundColor', 'outlineColor', 'outlineStyle'],
+      '.lab-controls': ['backgroundColor', 'borderTopColor', 'fontFamily', 'fontSize'],
+      '.lab-presets button': ['backgroundColor', 'borderColor', 'borderRadius', 'minBlockSize', 'fontSize'],
+      '.lab-range input': ['accentColor', 'minBlockSize'],
+      '[data-reset]': ['color', 'textDecorationLine'],
+      '.lab-source': ['backgroundColor', 'borderColor', 'borderRadius'],
+      '.lab-code summary': ['minBlockSize', 'fontFamily', 'fontSize'],
+    };
+    return Object.fromEntries(Object.entries(properties).map(([selector, names]) => {
+      const style = getComputedStyle(node.querySelector(selector));
+      return [selector, names.map(name => style[name])];
+    }));
+  });
+  for (const colorScheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme });
+    await open(page, studio, 'patterns/navigation-header/');
+    const flex = demo(page, 'flex-navigation');
+    await expect(flex.locator('.lab-controls')).toBeVisible();
+    // Compare an unpressed preset in both figures.
+    await flex.locator('.lab-range input').evaluate(node => {
+      node.stepUp();
+      node.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const reference = await styles(flex);
+    await flex.screenshot({path:testInfo.outputPath('flexbox-' + colorScheme + '.png')});
+    await page.goto(studio + '/articles/css-custom-properties/themes-and-layout/');
+    const custom = page.locator('[data-cp=container]');
+    await expect(custom.locator('.lab-controls')).toBeVisible();
+    expect(await styles(custom)).toEqual(reference);
+    await custom.screenshot({path:testInfo.outputPath('custom-properties-' + colorScheme + '.png')});
+    if (colorScheme === 'dark') {
+      const audit = await new AxeBuilder({page}).include('.cp-demo')
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+      expect(audit.violations.map(item => ({id:item.id, targets:item.nodes.map(node=>node.target)}))).toEqual([]);
+    }
+  }
+});
