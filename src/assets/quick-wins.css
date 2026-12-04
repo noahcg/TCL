@@ -7,7 +7,6 @@
 .quick-controls .quick-topic { position:relative; display:inline-flex; align-items:center; gap:.55rem; min-height:44px; margin:0; padding:.5rem .9rem; border:1px solid #cfb997; border-radius:4px; color:#4c503f; background:#fff5e7; font:550 .8125rem/1.3 var(--sans); cursor:pointer }
 .quick-topic input { position:absolute; width:1px; height:1px; min-height:0; padding:0; margin:0; opacity:0 }
 .quick-controls .quick-topic:has(input:checked) { background:#193426; border-color:#193426; color:#fff0d7 }
-.quick-topic:hover { border-color:#856139 }
 .quick-topic:focus-within { outline:3px solid #9a391e; outline-offset:3px }
 .quick-topic-count { color:inherit; font:.75rem/1 var(--mono) }
 .quick-topic:has(input:checked) .quick-topic-count { color:#fff0d7; background:transparent }

@@ -768,7 +768,9 @@ th { background:var(--soft) }
 }
 
 @media (hover:hover) and (prefers-reduced-motion:no-preference) and (forced-colors:none) {
-  :where(a,button,summary,.quick-topic):not(:focus-visible, :where(.demo-wrap *, .article-demo *, .layout-demo *, .quick-visual *, .css-in-action-demo *)) {
+  :where(a,button,summary):not(:focus-visible, :where(.demo-wrap *, .article-demo *, .layout-demo *, .quick-visual *, .css-in-action-demo *)),
+  :where(.search-form input,.quick-find input):not(:focus-visible),
+  :where(.masthead-search,.resource-find,.quick-topic):not(:focus-within) {
     transition-property:color,background-color,border-color,text-decoration-color;
     transition-duration:150ms;
     transition-timing-function:ease-out;
@@ -784,6 +786,17 @@ th { background:var(--soft) }
     transition:opacity 150ms ease-out;
   }
   .home-button-primary:hover::before { opacity:0 }
+}
+
+@media (hover:hover) and (forced-colors:none) {
+  .masthead-search:has(input:enabled:hover):not(:focus-within) { border-color:#efb185 }
+  :is(.search-form,.quick-find) input:enabled:hover:not(:focus-visible),
+  .quick-controls .quick-topic:hover:not(:has(input:checked,input:disabled)) { border-color:#9e7949 }
+  .resource-find:has(input:enabled:hover):not(:focus-within) { border-color:#9e7949 }
+  .quick-empty button:enabled:hover { background:#284a38; border-color:#284a38 }
+  .resource-empty button:enabled:hover { background:#eddbbf }
+  .resource-find button:enabled:hover,.analytics-preference-notice button:enabled:hover { color:#783621 }
+  :is(.contents,.quick-note) summary:hover { color:var(--orange) }
 }
 
 @media (forced-colors:active) {
