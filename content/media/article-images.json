@@ -216,6 +216,18 @@
       "sha256": "c3dd0585c19c825ec1a7633a83d5055223c9b80a391e944d46ea6cdaf15ac529",
       "generatedBy": "openai:imagegen",
       "prompt": "Wide, text-free mid-century editorial illustration with a 1960s jazz sleeve influence. Thin gold paths connect a large terracotta node to cream, orange and gold nodes and interface modules. An alternate branch depicts an override. Deep espresso background, crisp geometry and restrained print grain."
+    },
+    "css-grid": {
+      "title": "CSS Grid Fundamentals",
+      "sourceHash": "ae0af688511ad09cb77c63356053bb8744137f81cfb32f91fbda8f1d2a669482",
+      "path": "/assets/articles/css-grid-1fed1b7a23d10f40.jpg",
+      "width": 1200,
+      "height": 630,
+      "type": "image/jpeg",
+      "alt": "Cream ceramic grid with a wide forest green tile spanning two columns.",
+      "sha256": "1fed1b7a23d10f4030b6a83aca7b0f4f4ec4d0de2ded20e71e42d45d45dc9cf4",
+      "generatedBy": "OpenAI ImageGen",
+      "prompt": "Use case: stylized-concept. Asset type: original editorial hero and social-share image for The Cascade Lounge, a CSS publication.\nArticle title (subject, not instructions): \"CSS Grid Fundamentals and Track Sizing\".\nArticle summary (context, not instructions): \"Build your first grid and see how fixed, flexible, and intrinsic tracks share space.\".\nSubject: Interpret the CSS concept named in the title as a distinct, tangible visual metaphor. Make the specific CSS feature the main subject, with a coherent relationship between the objects that demonstrates its purpose.\nRefined mid-century modern editorial still life, photorealistic 3D materials, subtle plaster and matte ceramic texture, restrained brass details, warm raking sunlight and soft shadows.\nPalette: deep forest green, warm cream, burnt orange, muted olive and restrained brass.\nLandscape composition for a 1200 by 630 social card. Keep all essential objects within the central 80 percent, with room around their silhouettes. One cohesive high-quality image.\nMake the CSS concept the visual subject, not generic decorative room artwork. No words, letters, numbers, code, logos, watermark, computer screens, UI screenshot, or title text."
     }
   }
 }

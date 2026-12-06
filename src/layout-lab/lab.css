@@ -128,7 +128,7 @@
   margin-block: auto;
   inline-size: .875rem;
   block-size: .875rem;
-  color: var(--lab-secondary);
+  color: var(--lab-secondary, currentColor);
   pointer-events: none;
 }
 .lab-controls label > code,

@@ -9,6 +9,20 @@
     "aspect-ratio"
   ],
   "features": {
+    "css-grid": {
+      "topic": "Grid fundamentals",
+      "headline": "Start with two shared columns.",
+      "explanation": "Switch the number of repeated columns and see how each row lines up with the next.",
+      "demoTitle": "Grid fundamentals",
+      "demoDescription": "Follow the column lines as the items wrap."
+    },
+    "css-grid-responsive": {
+      "topic": "Grid layout patterns",
+      "headline": "Give the lead card a full row.",
+      "explanation": "A deliberate span can put more emphasis on a feature without disturbing the next items in source order.",
+      "demoTitle": "Grid layout patterns",
+      "demoDescription": "Compare the overview card before and after the span."
+    },
     "container-queries": {
       "topic": "Container queries",
       "headline": "Components that respond to their own space.",

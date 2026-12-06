@@ -1,8 +1,10 @@
 import { escapeHtml as e } from './content.mjs';
+import { gridHomepageDemos } from './layout-demos/grid-homepage.mjs';
 
 const check = (id, text, checked = false) => `<label class="ad-control"><input type="checkbox" id="${id}"${checked ? ' checked' : ''}><span>${text}</span></label>`;
 const sample = (text = 'A little room for good ideas.') => `<div class="ad-sample">${text}</div>`;
 export const articleDemos = {
+  ...gridHomepageDemos,
   'scroll-state': {
     help: 'Swipe the shelf or focus it and use the arrow keys.',
     html: `<label class="ad-control ad-snap-toggle"><input type="checkbox" id="ad-snap-highlight" checked><span>Highlight the snapped card</span></label>

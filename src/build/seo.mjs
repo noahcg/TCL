@@ -24,6 +24,9 @@ export const topicEntries = (topic, entries) => [
 export const entryTopics = entry => topics.filter(topic => topicEntries(topic, [entry]).length);
 
 export function relatedEntries(entry, entries) {
+  if (entry.relatedArticles) return entry.relatedArticles
+    .map(slug => entries.find(other => other.type === 'article' && other.slug === slug))
+    .filter(Boolean);
   const groups = entryTopics(entry);
   return entries.filter(other => other.path !== entry.path && other.type !== 'resource')
     .map(other => ({ entry:other, score:groups.filter(topic => topicEntries(topic, [other]).length).length * 10

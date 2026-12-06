@@ -7,7 +7,7 @@ Every published article has its own AI-generated image based on its title, summa
 - `content/media/image-briefs.json`: optional per-article art direction; new titles work without a custom brief.
 - `content/media/article-images.json`: image catalog, source fingerprints, checksums, alt text, provenance, and exact prompts.
 - `src/assets/articles/`: optimized, versioned image files committed alongside content.
-- `content/editorial.json`: optional featured article pin; `null` automatically features the newest published article.
+- `content/editorial.json`: optional featured article pin within the newest publication day. With `null`, the newest article is featured automatically.
 - `content/media/home-share.json`: the evergreen homepage share card, its exact generation prompt, checksum, and alternative text.
 - `src/assets/social/`: optimized homepage social artwork.
 

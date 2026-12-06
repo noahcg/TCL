@@ -242,13 +242,13 @@ for (const method of ['pointer', 'keyboard']) {
         await link.press('Enter');
       }
     };
-    const latest = articles[0].path;
+    const readingStart = { path:'/articles/css-grid/', title:'CSS Grid Fundamentals' };
     await page.goto('/');
     const latestAction = page.getByRole('link', { name: 'Read the latest', exact: true });
-    await expect(latestAction).toHaveAttribute('href', latest);
+    await expect(latestAction).toHaveAttribute('href', readingStart.path);
     await activate(latestAction);
-    await expect(page).toHaveURL(new RegExp(`${latest}$`));
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`${readingStart.path}$`));
+    await expect(page.getByRole('heading', { name: readingStart.title, level: 1 })).toBeVisible();
     await page.goto('/');
     await activate(page.getByRole('link', { name: 'Browse articles', exact: true }));
     await expect(page).toHaveURL(/\/articles\/$/);
@@ -355,13 +355,15 @@ for (const path of ['/', '/articles/', '/articles/container-query-units/', '/qui
   });
 }
 
-test('curated archive links retain the complete published collection', async ({ page }) => {
+test('the archive lists the complete published collection newest first', async ({ page }) => {
   await page.goto('/articles/');
   const containerUnits = page.getByRole('link', { name: 'Sizing Components with Container Query Units', exact: true });
   await expect(containerUnits).toHaveAttribute('href', '/articles/container-query-units/');
   const entry = page.locator('.archive-feature,.archive-row').filter({ has: containerUnits });
   await expect(entry.locator('time')).toHaveAttribute('datetime', '2026-04-09');
-  await expect(page.locator('.archive-list a').first()).toHaveAttribute('href', '/articles/modern-resets/');
+  const dates = await page.locator('.archive-feature time, .archive-row time').evaluateAll(times =>
+    times.map(time => time.dateTime));
+  expect(dates).toEqual([...dates].sort((a,b) => b.localeCompare(a)));
   expect(await page.locator('.archive-feature,.archive-row').count()).toBe(articles.length);
   await containerUnits.press('Enter');
   await expect(page).toHaveURL(/\/articles\/container-query-units\/$/);

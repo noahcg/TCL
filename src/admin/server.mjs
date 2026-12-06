@@ -270,8 +270,14 @@ export async function createAdminServer({ root = process.cwd(), apiKey = process
             : send(404, 'Draft cover not found.', 'text/plain');
         }
         const entry = image ? { ...draft, image: { ...image, path: prefix + draft.path + 'cover.jpg' } } : draft;
-        const [route] = detailRoutes(entry,entries.filter(item=>item.status==='published'),{ prefix, path });
-        return send(200, page({ ...route, robots:'noindex, nofollow' }), mime['.html']);
+        const seriesStart = draft.seriesStart || draft.slug;
+        const seriesDrafts = entries.filter(item => item.status === 'draft' && item.type === 'article'
+          && (item.slug === seriesStart || item.seriesStart === seriesStart));
+        const previewPaths = new Set(seriesDrafts.flatMap(item => item.guide?.pages.map(view=>view.path) || [item.path]));
+        const [route] = detailRoutes(entry,[...entries.filter(item=>item.status==='published'), ...seriesDrafts],{ prefix, path });
+        const body = route.body.replace(/href="(\/articles\/[^"#]+)(#[^"]*)?"/g, (link, target, fragment='') =>
+          previewPaths.has(target) ? `href="${prefix}${target}${fragment}"` : link);
+        return send(200, page({ ...route, body, robots:'noindex, nofollow' }), mime['.html']);
       }
       if (url.pathname.startsWith('/assets/layout-lab/')) {
         const asset = await labAsset(url.pathname.slice('/assets/layout-lab/'.length));

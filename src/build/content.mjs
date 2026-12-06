@@ -131,6 +131,13 @@ export function checkedRecord(input) {
   assert(attribution == null || isText(attribution), `${slug}: invalid attribution`);
   assert(source == null || sourceUrl(source), `${slug}: invalid source URL`);
   assert(['markdown', 'html', 'text'].includes(format), `${slug}: invalid body format`);
+  const seriesStart = input.seriesStart;
+  assert(seriesStart == null || (type === 'article' && typeof seriesStart === 'string' &&
+    seriesStart !== slug && slugPattern.test(seriesStart)), `${slug}: invalid series start`);
+  const related = input.relatedArticles;
+  assert(related == null || (type === 'article' && Array.isArray(related) && related.length <= 3
+    && new Set(related).size === related.length && related.every(item => typeof item === 'string' && item !== slug && slugPattern.test(item))),
+  `${slug}: invalid related article list`);
   assert(input.featured == null || (type === 'article' && typeof input.featured === 'boolean'), `${slug}: featured must be an article boolean`);
   const entry = { ...input, tags, format, path: `/${collections[type]}/${slug}/` };
   if (type === 'resource') assert(sourceUrl(entry.url), `${slug}: invalid resource link`);

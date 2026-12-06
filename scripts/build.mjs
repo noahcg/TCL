@@ -1,11 +1,11 @@
 import { usesDemos, writeLabAssets } from '../src/build/layout-demos/index.mjs';
 import { demoStyles } from '../src/build/article-demos.mjs';
-import { copyFile, cp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { copyFile, cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import mdnData from 'mdn-data';
 import { loadContent, sourceUrl } from '../src/build/content.mjs';
 import { buildEnvironment } from '../src/build/environment.mjs';
-import { loadArticleImages } from '../src/build/article-media.mjs';
+import { compareArticlePublication, loadArticleImages } from '../src/build/article-media.mjs';
 import { loadHomeShareImage } from '../src/build/site-media.mjs';
 import { articlesPage, detailRoutes, home, notFound, page, quickPage, resourcesPage, searchPage, topicsPage, topicPage } from '../src/build/pages.mjs';
 
@@ -15,11 +15,20 @@ const directory = resolve(process.env.TCL_OUTPUT_DIRECTORY || 'dist');
 const { publishing, siteUrl, gaMeasurementId } = buildEnvironment();
 const analytics = publishing && process.env.VERCEL_ENV === 'production';
 
-const loaded = await loadContent();
-const images = await loadArticleImages(loaded.filter(entry => entry.type === 'article'));
-const content = loaded.map(entry => entry.type === 'article' ? { ...entry, image: images.get(entry.slug) } : entry);
+const inventory = await loadContent(null, { includeUnpublished:true });
+const published = inventory.filter(entry => entry.status === 'published');
+const editorial = JSON.parse(await readFile(new URL('../content/editorial.json', import.meta.url), 'utf8'));
+// Hosted preview builds must use the same publication boundary as production.
+const isLocal = !siteUrl && !process.env.VERCEL_ENV && !process.env.VERCEL_TARGET_ENV && !process.env.CONTEXT;
+const localDraft = isLocal && inventory.find(entry =>
+  entry.type === 'article' && entry.status === 'draft' && entry.slug === editorial.localArticlePreview);
+const artworkEntries = published.filter(entry => entry.type === 'article');
+if (localDraft) artworkEntries.push(localDraft);
+const images = await loadArticleImages(artworkEntries);
+const content = published.map(entry => entry.type === 'article' ? { ...entry, image: images.get(entry.slug) } : entry);
+const previewArticle = localDraft ? { ...localDraft, image:images.get(localDraft.slug) } : null;
 const byType = (type) => content.filter(record => record.type === type);
-const articles = byType('article').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+const articles = byType('article').sort(compareArticlePublication);
 const quick = byType('quick-win');
 const resources = byType('resource');
 
@@ -27,7 +36,7 @@ const homeShareImage = await loadHomeShareImage();
 
 const details = content.flatMap(entry => detailRoutes(entry,content));
 const routes = [
-  { path: '/', body: home(articles), homepage: true, image: homeShareImage },
+  { path: '/', body: home(articles,{ previewArticle }), homepage: true, image: homeShareImage },
   { path: '/articles/', title: 'Articles', body: articlesPage(articles), items:articles },
   { path: '/quick-wins/', title: 'Quick Wins', body: quickPage(quick), items:quick },
   { path: '/resources/', title: 'Resources', body: resourcesPage(resources), items:resources },
@@ -36,6 +45,7 @@ const routes = [
   { path: '/search/', title: 'Search', body: searchPage(), noIndex: true },
   { path: null, title: 'Page not found', body: notFound(), noIndex: true },
   ...details,
+  ...(previewArticle ? detailRoutes(previewArticle,content).map(route=>({ ...route,noIndex:true })) : []),
 ];
 
 const reference = new Map();
@@ -75,11 +85,35 @@ for (const route of routes) {
     robots: route.noIndex || !publishing ? 'noindex, follow' : null,
   }));
 }
+// Preserve links from the first local Grid preview without creating extra archive entries.
+const gridPreviewAliases = new Map([
+  ['/articles/css-grid-layouts/', '/articles/css-grid/'],
+  ...['advanced','patterns','tools'].map(tab=>[
+    `/articles/css-grid-layouts/${tab}/`, `/articles/css-grid-responsive/${tab}/`,
+  ]),
+]);
+for (const [oldPath,target] of gridPreviewAliases) {
+  if (!routes.some(route=>route.path===target)) continue;
+  const output=join(directory,oldPath,'index.html');
+  await mkdir(dirname(output),{recursive:true});
+  await writeFile(output,`<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, follow">
+<meta http-equiv="refresh" content="0;url=${target}">
+<title>CSS Grid article moved</title>
+<h1>CSS Grid article moved</h1>
+<p><a href="${target}">Open the CSS Grid article</a></p>
+</html>
+`);
+}
+
 await cp('src/assets', join(directory, 'assets'), {
   recursive: true,
   filter: source => basename(source) !== 'articles' && basename(source) !== '.DS_Store',
 });
-if (content.some(usesDemos)) await writeLabAssets(directory);
+if (content.some(usesDemos) || usesDemos(previewArticle)) await writeLabAssets(directory);
 await mkdir(join(directory, 'assets/articles'), { recursive: true });
 for (const image of images.values()) {
   await copyFile(image.source, join(directory, image.path));

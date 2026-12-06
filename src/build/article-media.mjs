@@ -27,14 +27,20 @@ export function imagePrompt(article) {
 
 export const imageSourceHash = article => digest(imagePrompt(article));
 
+export function compareArticlePublication(a, b) {
+  return (b.date || '').localeCompare(a.date || '')
+    || (Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0)
+    || a.slug.localeCompare(b.slug);
+}
+
 export function featuredArticle(articles, preferredSlug = editorial.featuredArticle) {
   const selected = articles.filter(article => article.featured === true);
   assert(selected.length <= 1, 'Only one published article can be featured at a time');
-  if (selected[0]) return selected[0];
   const preferred = preferredSlug && articles.find(article => article.slug === preferredSlug);
-  assert(!preferredSlug || preferred || !articles.length, `Featured article ${preferredSlug} is not published`);
-  return preferred || [...articles].sort((a, b) => (b.date || '').localeCompare(a.date || '')
-    || (Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0))[0];
+  assert(selected.length || !preferredSlug || preferred || !articles.length, `Featured article ${preferredSlug} is not published`);
+  const newest = [...articles].sort(compareArticlePublication)[0];
+  const pin = selected[0] || preferred;
+  return pin && (pin.date || '') === (newest?.date || '') ? pin : newest;
 }
 
 export async function readMediaCatalog() {

@@ -30,7 +30,17 @@ for (const [id, demo] of Object.entries(articleDemos)) {
     const breakdown = page.getByRole('link', { name:'Read the full breakdown' });
     if (articles.some(article=>article.slug===id)) await expect(breakdown).toHaveAttribute('href', `/articles/${id}/`);
     else await expect(breakdown).toHaveCount(0);
-    if (id === 'css-custom-properties') {
+    if (id === 'css-grid' || id.startsWith('css-grid-')) {
+      const example = workbench.locator('.ad-track-demo');
+      const layout = () => example.evaluate(grid => {
+        const { gridTemplateColumns, gridAutoFlow, gap, justifyItems } = getComputedStyle(grid);
+        const placement = [...grid.children].map(item => getComputedStyle(item).gridColumn);
+        return { gridTemplateColumns, gridAutoFlow, gap, justifyItems, placement };
+      });
+      const before = await layout();
+      await workbench.getByRole('checkbox').check();
+      await expect.poll(layout).not.toEqual(before);
+    } else if (id === 'css-custom-properties') {
       const child = workbench.locator('.ad-variable-child');
       await workbench.getByLabel('Switch the outer accent').check();
       await expect(child).toHaveCSS('border-inline-start-color', 'rgb(66, 103, 71)');

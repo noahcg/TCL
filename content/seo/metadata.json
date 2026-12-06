@@ -1,4 +1,5 @@
 {
+  "/articles/css-grid/": {"title": "CSS Grid Fundamentals", "description": "Build your first grid, then learn to size tracks, place items, and align cards without losing the reading order."},
   "/articles/css-custom-properties/": {
     "title": "CSS Custom Properties: The True Power of CSS Variables",
     "description": "Learn how CSS custom properties power dynamic themes, configurable components, responsive layouts, animations, and scalable design systems through interactive examples."

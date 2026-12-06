@@ -53,7 +53,7 @@ The build templates live in [pages.mjs](../../src/build/pages.mjs), base styles 
 
 [Build templates](../../src/build/layout-demos/index.mjs) · [Lab styles](../../src/layout-lab/lab.css) · [Lab interactions](../../src/layout-lab/lab.js) · [Flexbox examples](../../src/build/layout-demos/flexbox.mjs)
 
-The [Custom Properties figures](../../src/build/layout-demos/custom-properties.mjs) share the Lab stage, controls, measured readout, and source disclosure. The [select frame and source templates](../../src/build/layout-demos/chrome.mjs) serve both renderers.
+The [Custom Properties figures](../../src/build/layout-demos/custom-properties.mjs) share the Lab stage, controls, measured readout, and source disclosure. The Grid figures and reference reuse the [Lab select frame](../../src/assets/lab-select.js) for native selects with an inset chevron and the system indicator in forced colors. Use this frame for new Layout Lab selects, including options generated in the browser. The [source templates](../../src/build/layout-demos/chrome.mjs) serve all three figure families.
 
 | Component | Existing behavior |
 | --- | --- |

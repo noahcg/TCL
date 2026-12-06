@@ -1,10 +1,11 @@
 import { escapeHtml as e, nodeText, walk } from './content.mjs';
 import { parseFragment } from 'parse5';
 import { highlightCode, highlightCodeBlocks } from './highlight.mjs';
-import { featuredArticle } from './article-media.mjs';
+import { compareArticlePublication, featuredArticle } from './article-media.mjs';
 import { cssInAction } from './css-in-action.mjs';
 import { seoMetadata, structuredData, topics, topicPath, topicEntries, entryTopics, relatedEntries } from './seo.mjs';
 
+import { hasGridDemos } from './layout-demos/grid.mjs';
 import { hasCustomPropertiesDemos } from './layout-demos/custom-properties.mjs';
 import { enhanceArticle, hasLiveDemos, patternThumbnail, renderDemo, usesDemos } from './layout-demos/index.mjs';
 import { outlineGuide } from './visual-guides.mjs';
@@ -145,6 +146,7 @@ ${interior === 'resources-index' ? '<link rel="stylesheet" href="/assets/resourc
 ${usesDemos(guideView || entry) ? '<link rel="stylesheet" href="/assets/layout-lab/lab.css">' : ''}
 ${hasLiveDemos((guideView || entry)?.demoIds || []) ? '<link rel="stylesheet" href="/assets/layout-lab/windows.css"><script type="module" src="/assets/layout-lab/lab.js"></script>' : ''}
 ${hasCustomPropertiesDemos(guideView || entry) ? '<link rel="stylesheet" href="/assets/custom-properties.css"><script type="module" src="/assets/custom-properties.js"></script>' : ''}
+${hasGridDemos(guideView || entry) ? '<link rel="stylesheet" href="/assets/grid-guide.css"><script type="module" src="/assets/grid-guide.js"></script>' : ''}
 ${guideView ? '<link rel="stylesheet" href="/assets/visual-guide.css"><script type="module" src="/assets/visual-guide.js"></script>' : ''}
 <script type="module"${['quick-index', 'articles-detail'].includes(interior) || path === '/search/' ? ' blocking="render"' : ''} src="/assets/site.js"></script>
 ${analytics || gaMeasurementId ? `<script type="module" src="/assets/analytics.js"${analytics ? ' data-vercel="true"' : ''}${gaMeasurementId ? ` data-ga-measurement-id="${e(gaMeasurementId)}"` : ''}></script>` : ''}
@@ -181,7 +183,9 @@ function line(entry, external = false) {
   </li>`;
 }
 
-export function home(entries) {
+export function home(entries, { previewArticle } = {}) {
+  const latest = entries[0];
+  const readingStart = previewArticle || entries.find(entry => entry.slug === latest?.seriesStart) || latest;
   return `<div class="home-composition">
     <div class="home-first-screen">
     <section class="home-intro" aria-labelledby="home-title">
@@ -189,7 +193,7 @@ export function home(entries) {
       <h1 id="home-title">The Cascade <em>Lounge</em></h1>
       <p class="home-description">The place to gather for the latest in CSS — where styles flow and ideas spill.</p>
       <div class="home-actions">
-        ${entries[0] ? `<a class="home-button home-button-primary" href="${e(entries[0].path)}">Read the latest ${forward}</a>` : ''}
+        ${readingStart ? `<a class="home-button home-button-primary" href="${e(readingStart.path)}">Read the latest ${forward}</a>` : ''}
         <a class="home-button home-button-secondary" href="/articles/">Browse articles</a>
       </div>
     </section>
@@ -231,7 +235,7 @@ function interiorLead(title, deck, extraClass = '', { kicker = '', titleHTML = '
 function archiveEntryCopy(entry, titleId, featured = false) {
   const presentation = articleDisplay[entry.slug] || {};
   const summary = presentation.deck || entry.summary;
-  const label = featured ? 'Featured' : presentation.category;
+  const label = featured ? 'Featured' : presentation.category || entry.category;
   const meta = [dateLabel(entry.date), readingTime(entry)];
   return `${label ? `<p class="archive-label">${e(label)}</p>` : ''}
     <h2 id="${e(titleId)}"><a href="${e(entry.path)}">${e(entry.title)}<span class="archive-arrow" aria-hidden="true">${icon('arrow')}</span></a></h2>
@@ -241,9 +245,7 @@ function archiveEntryCopy(entry, titleId, featured = false) {
 
 export function articlesPage(entries) {
   const featured = featuredArticle(entries);
-  const rest = entries.filter(entry => entry !== featured);
-  const reset = rest.find(entry => entry.slug === 'modern-resets');
-  const ordered = reset ? [reset, ...rest.filter(entry => entry !== reset)] : rest;
+  const ordered = entries.filter(entry => entry !== featured).sort(compareArticlePublication);
   return `${interiorLead('In-depth CSS for real-world builders.', 'Guides, deep dives, and thoughtful explorations of modern CSS.', 'collection-lead', { kicker:'Articles', titleHTML:'In-depth CSS for <span class="title-phrase">real-world builders.</span>' })}
   <div class="interior-paper archive-sheet">
     ${featured ? `<article class="archive-feature${featured.image ? '' : ' without-thumbnail'}" aria-labelledby="archive-feature-title">
@@ -482,7 +484,7 @@ export function detail(entry, entries = []) {
   ].filter(Boolean).join('');
   const display = articleDisplay[entry.slug] || {};
   const showcase = entry.type === 'quick-win' && entry.slug === 'simplify-slideshows-with-scroll-snap';
-  return `<article class="detail">
+  return `<article class="detail${hasGridDemos(entry) ? ' grid-article' : ''}">
     ${entry.type === 'article' ? articleHero(entry) : entry.type === 'quick-win' ? quickHero(entry) : `<header class="article-lead"><div class="shell">
       <a class="back-link" href="${back}">${icon('back', 'link-icon')} ${section}</a>
       <h1 id="article-title">${e(entry.title)}</h1>
@@ -554,7 +556,7 @@ function guideDetail(entry, entries, view, breadcrumbs, prefix) {
   const related = view.related?.length ? `<aside class="related-reading" aria-labelledby="guide-related-title"><h2 id="guide-related-title">Related patterns</h2><ul>${view.related.map(pattern =>
     `<li><a href="${e(prefix + pattern.path)}">${e(pattern.title)}</a></li>`).join('')}</ul></aside>` : '';
   const parent = view.sectionPath && entry.guide.sections.find(section => section.path === view.sectionPath);
-  return `<article class="detail visual-guide">
+  return `<article class="detail visual-guide${hasGridDemos(view) ? ' grid-article' : ''}">
     ${home || articleLayout ? articleHero(entry, { chapter: home ? undefined : view, prefix }) : `<header class="guide-lead"${view.demo ? ` id="${e(view.anchor)}"` : ''}>
       ${guideBreadcrumbs(breadcrumbs,prefix)}
       <h1 id="article-title">${e(view.demo ? view.title : view.label)}</h1>

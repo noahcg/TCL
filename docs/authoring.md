@@ -28,7 +28,9 @@ Open a pull request with the source, preview and accessibility checks. Use `npm 
 
 Every published article requires a unique hero/share image. Run `npm run content:prepare` to generate missing or changed title-based artwork once `OPENAI_API_KEY` is configured privately, or import artwork generated with Codex’s imagegen tool. Commit the image and catalog alongside the content. See [article artwork](article-images.md) for prompts, caching, alt text, and social previews.
 
-The newest published article is featured automatically on the article listing and supplies the default site sharing image. Publication date determines the order; update time breaks ties for articles published on the same day. Keep `featuredArticle` set to `null` in `content/editorial.json` for this automatic behavior. To deliberately pin an article, set its slug there or set `"featured": true` on one authored published article.
+The newest published article is featured automatically on the article listing and supplies the default site sharing image. Publication date determines the order; update time breaks ties for articles published on the same day. Keep `featuredArticle` set to `null` in `content/editorial.json` for this automatic behavior. To highlight a specific article from the newest publication day, set its slug there or set `"featured": true` on one authored article from that day. Older articles stay in publication-date order.
+
+When the newest article belongs to a series, set `seriesStart` on the later installments to the first article’s slug. The homepage’s **Read the latest** action opens that first article when it is published. To open one draft directly from the local homepage, set `localArticlePreview` in `content/editorial.json` to its slug. The draft keeps its status and stays outside hosted builds, the archive, and search.
 
 ## Search metadata and reading paths
 

@@ -8,7 +8,7 @@
       {"title": "Start with the layout constraint", "text": "Use Grid when rows and columns need a shared structure. When a nested card must align its heading and footer with neighboring cards, investigate subgrid rather than copying track definitions. For a row of items that distributes available space, Flexbox may be the simpler starting point. Test both short and long content before adding breakpoints."},
       {"title": "Let the component respond to its surroundings", "text": "Container query units make sizing relative to a component’s container instead of the whole viewport. Style queries address a different question: how should a component adapt to its styling context? Read these as complementary tools. For mobile full-height panels, check dynamic viewport units, and reserve scrollbar space when changing content would otherwise shift the layout."}
     ],
-    "articles": ["flexbox-real-world-layouts", "container-query-units", "subgrid", "flex-safe", "style-queries", "calc-size"],
+    "articles": ["css-grid", "flexbox-real-world-layouts", "container-query-units", "subgrid", "flex-safe", "style-queries", "calc-size"],
     "quickWins": ["make-elements-respect-dynamic-viewport-height", "prevent-layout-shift-when-scrollbars-appear"]
   },
   {
@@ -56,7 +56,7 @@
       {"title": "Test the interaction before styling it", "text": "Navigate the form with a keyboard and make sure the current control is easy to identify. :focus-visible helps target a useful focus treatment without removing the browser’s fallback indiscriminately. For a reply field, field-sizing: content can grow the textarea with its value; a maximum block size and internal scrolling keep long replies from pushing the submit button out of reach."},
       {"title": "Check the uncomfortable cases", "text": "Try a long label, a narrow panel and enlarged text. Safe alignment can keep overflowing content reachable instead of clipping the beginning. Native popovers and anchor positioning can reduce positioning work, but they do not replace checking the control’s name, keyboard behavior and dismissal. For animated feedback, use reduced-motion preferences and keep the message readable even when the animation never runs."}
     ],
-    "articles": ["flex-safe", "popovers-anchors", "sibling-index"],
+    "articles": ["css-grid", "flex-safe", "popovers-anchors", "sibling-index"],
     "quickWins": ["field-sizing", "keep-form-focus-indicators-consistent"]
   }
 ]

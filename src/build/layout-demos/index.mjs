@@ -6,6 +6,7 @@ import { highlightCode } from '../highlight.mjs';
 import { fillSlots, previewCSS, tokenPattern } from '../../layout-lab/slots.js';
 import { examples as registry, indexes, markersIn } from './registry.mjs';
 
+import { gridDemos, gridDefaults, renderGridDemo } from './grid.mjs';
 import { codePanel, selectFrame } from './chrome.mjs';
 import { customPropertiesDemos, renderCustomPropertiesDemo } from './custom-properties.mjs';
 
@@ -128,6 +129,7 @@ function htmlVariants(id, spec, controls, values) {
   return {keys:varying.map(c=>c.key),templates};
 }
 export function renderDemo(id) {
+  if (gridDemos.has(id)) return renderGridDemo(id);
   if (customPropertiesDemos.has(id)) return renderCustomPropertiesDemo(id);
   if (indexes.has(id)) return patternIndex(indexes.get(id));
   const spec = registry.get(id);
@@ -161,15 +163,16 @@ export function enhanceArticle(html,entry,render = renderDemo) {
 // draft opens the full interactive renderer in its own private page.
 export function formattingPreview(entry) {
   return enhanceArticle(entry.html,entry,id=>{
-    const component = registry.get(id) || indexes.get(id) || customPropertiesDemos.get(id);
+    const component = registry.get(id) || indexes.get(id) || customPropertiesDemos.get(id) || gridDemos.get(id);
     if (!component) throw new Error(`Unknown article demo: ${id}`);
     return `<p><strong>Layout demonstration</strong> · ${e(component.title)}</p>`;
   });
 }
 
-const files = ['lab.css','sample.css','flexbox.css','flexbox-annotations.js','lab.js','slots.js','defaults.css','windows.css'];
+const files = ['lab.css','sample.css','flexbox.css','flexbox-annotations.js','lab.js','slots.js','defaults.css','windows.css','grid-defaults.css'];
 export async function labAsset(name) {
   if (!files.includes(name)) return null;
+  if (name === 'grid-defaults.css') return gridDefaults();
   if (name === 'defaults.css') return defaultStyles();
   if (name === 'windows.css') return [...registry].map(([id,s])=>`.layout-demo[data-demo="${id}"] .lab-window { ${s.width?`inline-size: min(100%, ${s.width}px);`:''} ${s.height?`block-size: ${s.height}px;`:''} }`).join('\n');
   return readFile(new URL('../../layout-lab/'+name,import.meta.url),'utf8');

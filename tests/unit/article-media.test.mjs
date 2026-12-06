@@ -35,8 +35,9 @@ test('Missing images and unsafe paths fail before publication', async () => {
   await assert.rejects(validateArticleImage(article, { ...catalog.images[article.slug], path: '/assets/../../private.jpg' }), /invalid public path/);
 });
 
-test('A featured article override uses that article’s artwork in the archive and hero', () => {
-  const entry = { ...articles[0], featured: true, image: catalog.images[articles[0].slug] };
+test('A featured pin on the latest publication day uses that article’s artwork', () => {
+  const date = articles.map(article=>article.date || '').sort().at(-1);
+  const entry = { ...articles[0], date, featured: true, image: catalog.images[articles[0].slug] };
   const collection = [entry, ...articles.slice(1).map(article => ({ ...article, image: catalog.images[article.slug] }))];
   assert.equal(featuredArticle(collection).slug, entry.slug);
   assert.ok(articlesPage(collection).includes(`src="${entry.image.path}"`));
@@ -51,6 +52,7 @@ test('The latest article is featured automatically regardless of collection orde
     path: '/articles/newest/', image: catalog.images[articles[0].slug] };
   const collection = [earlierToday, older, newest];
   assert.equal(featuredArticle(collection), newest);
+  assert.equal(featuredArticle(collection,older.slug),newest);
   const html = articlesPage(collection);
   assert.match(html, /id="archive-feature-title"><a href="\/articles\/newest\/">The newest CSS article<span class="archive-arrow"/);
   assert.deepEqual(collection, [earlierToday, older, newest]);

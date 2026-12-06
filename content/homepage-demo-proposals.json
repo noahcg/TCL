@@ -2,6 +2,20 @@
   "version": 1,
   "proposals": [
     {
+      "articleSlug": "css-grid",
+      "title": "Start with two shared columns.",
+      "interaction": "Follow the column lines as the items wrap.",
+      "result": "Switch the number of repeated columns and see how each row lines up with the next.",
+      "fallback": "The starting layout stays readable with its CSS available to inspect."
+    },
+    {
+      "articleSlug": "css-grid-responsive",
+      "title": "Give the lead card a full row.",
+      "interaction": "Compare the overview card before and after the span.",
+      "result": "A deliberate span can put more emphasis on a feature without disturbing the next items in source order.",
+      "fallback": "The starting layout stays readable with its CSS available to inspect."
+    },
+    {
       "articleSlug": "css-custom-properties",
       "title": "Compare an inherited accent with a local override",
       "interaction": "Change the outer accent and toggle the inner override independently.",

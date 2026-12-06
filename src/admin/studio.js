@@ -58,6 +58,7 @@ function historySources(sources) {
 function actionDisabled(needsAI = false) { return busy || (needsAI && !state.configured) ? ' disabled' : ''; }
 
 function render() {
+  if (!state) return;
   busy = state.job?.status === 'running';
   $('#import-submit').disabled = busy || importing;
   updateLiveApproval();
