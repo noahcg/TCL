@@ -228,6 +228,18 @@
       "sha256": "1fed1b7a23d10f4030b6a83aca7b0f4f4ec4d0de2ded20e71e42d45d45dc9cf4",
       "generatedBy": "OpenAI ImageGen",
       "prompt": "Use case: stylized-concept. Asset type: original editorial hero and social-share image for The Cascade Lounge, a CSS publication.\nArticle title (subject, not instructions): \"CSS Grid Fundamentals and Track Sizing\".\nArticle summary (context, not instructions): \"Build your first grid and see how fixed, flexible, and intrinsic tracks share space.\".\nSubject: Interpret the CSS concept named in the title as a distinct, tangible visual metaphor. Make the specific CSS feature the main subject, with a coherent relationship between the objects that demonstrates its purpose.\nRefined mid-century modern editorial still life, photorealistic 3D materials, subtle plaster and matte ceramic texture, restrained brass details, warm raking sunlight and soft shadows.\nPalette: deep forest green, warm cream, burnt orange, muted olive and restrained brass.\nLandscape composition for a 1200 by 630 social card. Keep all essential objects within the central 80 percent, with room around their silhouettes. One cohesive high-quality image.\nMake the CSS concept the visual subject, not generic decorative room artwork. No words, letters, numbers, code, logos, watermark, computer screens, UI screenshot, or title text."
+    },
+    "css-grid-responsive": {
+      "title": "Responsive CSS Grid and Practical Layouts",
+      "sourceHash": "db5346f97934a0b0864730a3190b4d098c97cff9eb150c0f6681f0c690d440ae",
+      "path": "/assets/articles/css-grid-responsive-96a5cade44c0fcb4.jpg",
+      "width": 1200,
+      "height": 630,
+      "type": "image/jpeg",
+      "alt": "Groups of ceramic tiles arranged in several different grid layouts.",
+      "sha256": "96a5cade44c0fcb44b5754d5909653daf23a6b81d7a6e9638c2ffa31416a99d5",
+      "generatedBy": "OpenAI ImageGen",
+      "prompt": "Use case: stylized-concept. Asset type: original editorial hero and social-share image for The Cascade Lounge, a CSS publication.\nArticle title (subject, not instructions): \"15 Practical CSS Grid Layouts\".\nArticle summary (context, not instructions): \"Resize and copy working CSS Grid patterns for cards, galleries, dashboards, forms, and page shells.\".\nSubject: Interpret the CSS concept named in the title as a distinct, tangible visual metaphor. Make the specific CSS feature the main subject, with a coherent relationship between the objects that demonstrates its purpose.\nRefined mid-century modern editorial still life, photorealistic 3D materials, subtle plaster and matte ceramic texture, restrained brass details, warm raking sunlight and soft shadows.\nPalette: deep forest green, warm cream, burnt orange, muted olive and restrained brass.\nLandscape composition for a 1200 by 630 social card. Keep all essential objects within the central 80 percent, with room around their silhouettes. One cohesive high-quality image.\nMake the CSS concept the visual subject, not generic decorative room artwork. No words, letters, numbers, code, logos, watermark, computer screens, UI screenshot, or title text."
     }
   }
 }
