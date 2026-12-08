@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
-import { loadContent } from '../../src/build/content.mjs';
+import { checkedRecord, loadContent } from '../../src/build/content.mjs';
 import { test, expect } from '@playwright/test';
-import { mkdtemp, mkdir, writeFile, readFile, symlink, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, readdir, writeFile, readFile, symlink, rm } from 'node:fs/promises';
 import { once } from 'node:events';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -40,8 +40,14 @@ const testStudio = test.extend({
     const authored = { title:'Authored layout guide', type:'article', slug:'authored-layout-guide',
       authoredFile:'article-authored-layout-guide.json', path:'/articles/authored-layout-guide/', status:'draft' };
     const inventory = (await loadContent()).map(item => ({ ...item, authoredFile:undefined }));
+    const authoredFolder = join(root, 'content', 'authored');
+    await mkdir(authoredFolder);
     const server = await createAdminServer({ root, homepageBuilder: async () => {}, apiKey: researchEnabled ? 'test-only' : null,
-      inventoryLoader: async () => authoredFlow ? [...inventory, authored] : inventory,
+      inventoryLoader: async () => {
+        const saved = await Promise.all((await readdir(authoredFolder)).filter(name => name.endsWith('.json')).map(async name =>
+          checkedRecord(JSON.parse(await readFile(join(authoredFolder, name), 'utf8')))));
+        return [...inventory, ...saved, ...(authoredFlow ? [authored] : [])];
+      },
       publisher: async draft => {
         if (failPublication) throw new Error('Publication failed for this test.');
         if (draft.authored) {
@@ -122,6 +128,15 @@ testStudio.describe('article import', () => {
     await page.reload();
     await page.getByRole('button', { name: 'Drafts 2', exact: true }).click();
     await expect(page.locator('#board h3')).toContainText(['Grid that fits', 'A draft CSS tip']);
+    await page.getByRole('link', { name: 'Preview saved draft' }).click();
+    await expect(page.getByRole('heading', { name: 'Grid that fits', level: 1 })).toBeVisible();
+    const back = page.getByRole('link', { name: 'Back to Editorial Studio' });
+    await expect(back).toHaveAttribute('href', '/admin/#studio-drafts');
+    expect(await back.evaluate(link => link.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+    expect(await new AxeBuilder({ page }).include('.studio-preview-bar').withTags(['wcag2a', 'wcag2aa', 'wcag22aa']).analyze().then(result => result.violations)).toEqual([]);
+    await back.press('Enter');
+    await expect(page.getByRole('button', { name: 'Drafts 2' })).toBeFocused();
+    await expect(page.locator('#board h3')).toContainText(['Grid that fits', 'A draft CSS tip']);
     for (const width of [320, 768, 1280]) {
       await page.setViewportSize({ width, height: 900 });
       expect(await composer.evaluate(element => {
@@ -141,7 +156,7 @@ testStudio.describe('file-authored publication', () => {
     await expect(card.getByRole('link',{ name:'Preview draft' })).toHaveAttribute('href','/admin/draft-preview/articles/authored-layout-guide/');
     await card.getByRole('button',{ name:'Add to local site' }).press('Enter');
     await expect(page.getByRole('button',{ name:'Published 3', exact:true })).toHaveAttribute('aria-pressed','true');
-    await expect(card.getByRole('link',{ name:'View local preview' })).toHaveAttribute('href','/articles/authored-layout-guide/');
+    await expect(card.getByRole('link',{ name:'View local preview' })).toHaveAttribute('href','/admin/local-preview/articles/authored-layout-guide/');
     await card.getByRole('button',{ name:'Review live publication' }).click();
     const review = page.getByRole('dialog',{name:'Review live publication'});
     await expect(review).toContainText('Authored layout guide');
@@ -501,16 +516,18 @@ testStudio('article previews open the executable demo without changing the saved
   await expect(selection).toBeEnabled();
   const original = await selection.inputValue();
   expect(original).toBeTruthy();
-  await panel.getByRole('button', { name: /Article demos/ }).click();
-  await page.locator('.homepage-proposal summary').first().click();
-  const opened = page.waitForEvent('popup');
-  await page.getByRole('link', { name: 'Preview demo', exact:true }).first().click();
-  const preview = await opened;
-  await expect(preview.locator('.article-demo')).toBeVisible();
-  await expect(preview.locator('.css-in-action-code pre')).toContainText('container-type: scroll-state');
-  await expect(preview.getByRole('link',{name:'Read the full breakdown'})).toHaveAttribute('href','/articles/scroll-state/');
-  await preview.close();
-  await page.reload();
+  await page.getByRole('link', { name: 'Homepage demos' }).press('Enter');
+  await expect(panel.getByRole('button', { name: /Article demos/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#homepage-idea-state')).toHaveValue('all');
+  const demo = page.locator('.homepage-proposal').filter({ hasText: 'scroll-state' }).first();
+  await demo.locator('summary').click();
+  await demo.getByRole('link', { name: 'Preview demo', exact:true }).click();
+  await expect(page.locator('.article-demo')).toBeVisible();
+  await expect(page.locator('.css-in-action-code pre')).toContainText('container-type: scroll-state');
+  await expect(page.getByRole('link',{name:'Read the full breakdown'})).toHaveAttribute('href','/articles/scroll-state/');
+  await page.getByRole('link', { name: 'Back to Editorial Studio' }).click();
+  await expect(panel.getByRole('button', { name: /Article demos/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.homepage-proposal').first()).toBeVisible();
   await expect(selection).toHaveValue(original);
 });
 

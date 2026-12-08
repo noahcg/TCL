@@ -30,7 +30,7 @@ Every published article requires a unique hero/share image. Run `npm run content
 
 The newest published article is featured automatically on the article listing and supplies the default site sharing image. Publication date determines the order; update time breaks ties for articles published on the same day. Keep `featuredArticle` set to `null` in `content/editorial.json` for this automatic behavior. To highlight a specific article from the newest publication day, set its slug there or set `"featured": true` on one authored article from that day. Older articles stay in publication-date order.
 
-When the newest article belongs to a series, set `seriesStart` on the later installments to the first article’s slug. The homepage’s **Read the latest** action opens that first article when it is published. To open one draft directly from the local homepage, set `localArticlePreview` in `content/editorial.json` to its slug. The draft keeps its status and stays outside hosted builds, the archive, and search.
+The homepage’s **Read the latest** action opens the newest published article by default. Set `seriesStart` on a later installment only when its homepage action should lead readers to the first published article in the series. To open one draft directly from the local homepage, set `localArticlePreview` in `content/editorial.json` to its slug. The draft keeps its status and stays outside hosted builds, the archive, and search.
 
 ## Search metadata and reading paths
 

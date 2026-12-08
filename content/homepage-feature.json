@@ -1,4 +1,21 @@
 {
+  "schedule": {
+    "2026-12": "css-grid-responsive",
+    "2027-02": "style-queries",
+    "2027-03": "popovers-anchors",
+    "2027-06": "subgrid",
+    "2027-08": "flex-safe",
+    "2027-11": "calc-size",
+    "2027-12": "the-layer-rule",
+    "2028-01": "transition-behavior",
+    "2028-02": "sibling-index"
+  },
+  "usedDemos": [
+    "container-queries"
+  ],
+  "usedArticles": [
+    "container-query-units"
+  ],
   "version": 1,
   "mode": "monthly",
   "startMonth": "2026-11",
@@ -9,20 +26,6 @@
     "aspect-ratio"
   ],
   "features": {
-    "css-grid": {
-      "topic": "Grid fundamentals",
-      "headline": "Start with two shared columns.",
-      "explanation": "Switch the number of repeated columns and see how each row lines up with the next.",
-      "demoTitle": "Grid fundamentals",
-      "demoDescription": "Follow the column lines as the items wrap."
-    },
-    "css-grid-responsive": {
-      "topic": "Grid layout patterns",
-      "headline": "Give the lead card a full row.",
-      "explanation": "A deliberate span can put more emphasis on a feature without disturbing the next items in source order.",
-      "demoTitle": "Grid layout patterns",
-      "demoDescription": "Compare the overview card before and after the span."
-    },
     "container-queries": {
       "topic": "Container queries",
       "headline": "Components that respond to their own space.",
@@ -43,6 +46,20 @@
       "explanation": "Aspect-ratio gives an image a predictable frame. Here, a container query changes that frame from a wide view to a square as the card gains space.",
       "demoTitle": "One space. A different perspective.",
       "demoDescription": "A comfortable corner. A fresh perspective. Somewhere to stay curious."
+    },
+    "css-grid": {
+      "topic": "Grid fundamentals",
+      "headline": "Start with two shared columns.",
+      "explanation": "Switch the number of repeated columns and see how each row lines up with the next.",
+      "demoTitle": "Grid fundamentals",
+      "demoDescription": "Follow the column lines as the items wrap."
+    },
+    "css-grid-responsive": {
+      "topic": "Grid layout patterns",
+      "headline": "Give the lead card a full row.",
+      "explanation": "A deliberate span can put more emphasis on a feature without disturbing the next items in source order.",
+      "demoTitle": "Grid layout patterns",
+      "demoDescription": "Compare the overview card before and after the span."
     },
     "scroll-state": {
       "topic": "Scroll state",
@@ -100,6 +117,13 @@
       "demoTitle": "See the space around the letters",
       "demoDescription": "The trimmed specimen sits flush with its intended text edges while the untrimmed line box remains visible alongside it."
     },
+    "css-custom-properties": {
+      "topic": "CSS custom properties",
+      "headline": "Show how a nested component inherits its color",
+      "explanation": "Switch the outer accent, then give the nested component its own color. Only the elements that inherit a declaration respond to it.",
+      "demoTitle": "Custom property inheritance",
+      "demoDescription": "Two independent switches show an inherited accent and a local override."
+    },
     "flexbox-real-world-layouts": {
       "topic": "Flexbox wrapping",
       "headline": "When cards run out of room",
@@ -149,13 +173,6 @@
       "demoTitle": "A goodbye with a little grace",
       "demoDescription": "Opacity and discrete display changes cooperate so the panel can enter and leave smoothly without timeout-based removal."
     },
-    "css-custom-properties": {
-      "topic": "CSS custom properties",
-      "headline": "Show how a nested component inherits its color",
-      "explanation": "Switch the outer accent, then give the nested component its own color. Only the elements that inherit a declaration respond to it.",
-      "demoTitle": "Custom property inheritance",
-      "demoDescription": "Two independent switches show an inherited accent and a local override."
-    },
     "sibling-index": {
       "topic": "Sibling staggering",
       "headline": "A whole list, one motion budget",
@@ -163,28 +180,5 @@
       "demoTitle": "A whole list, one motion budget",
       "demoDescription": "Only the first few items stagger; a capped delay keeps the final warning visible promptly in both batches."
     }
-  },
-  "usedDemos": [
-    "container-queries"
-  ],
-  "usedArticles": [
-    "container-query-units"
-  ],
-  "schedule": {
-    "2026-12": "scroll-state",
-    "2027-01": "specificity",
-    "2027-02": "style-queries",
-    "2027-03": "popovers-anchors",
-    "2027-04": "page-transitions",
-    "2027-05": "modern-resets",
-    "2027-06": "subgrid",
-    "2027-07": "text-margin-trim",
-    "2027-08": "flex-safe",
-    "2027-09": "color-mix",
-    "2027-10": "smart-selectors",
-    "2027-11": "calc-size",
-    "2027-12": "the-layer-rule",
-    "2028-01": "transition-behavior",
-    "2028-02": "sibling-index"
   }
 }

@@ -1,8 +1,6 @@
 {
-  "/articles/css-grid/": {
-    "title": "CSS Grid Fundamentals",
-    "description": "Build your first grid, then learn to size tracks, place items, and align cards without losing the reading order."
-  },
+  "/articles/css-grid/": {"title": "CSS Grid Fundamentals", "description": "Build your first grid, then learn to size tracks, place items, and align cards without losing the reading order."},
+  "/articles/css-grid-responsive/": {"title":"Responsive CSS Grid and Practical Layouts","description":"Build responsive grids, share tracks with Subgrid, and adapt 15 working layouts with copyable code."},
   "/articles/css-custom-properties/": {
     "title": "CSS Custom Properties: The True Power of CSS Variables",
     "description": "Learn how CSS custom properties power dynamic themes, configurable components, responsive layouts, animations, and scalable design systems through interactive examples."
@@ -137,15 +135,15 @@
   },
   "/resources/kevin-powell/": {
     "title": "Kevin Powell: CSS Tutorials and Front-End Learning",
-    "description": "Discover Kevin Powell’s CSS tutorials and practical explanations of responsive layouts, modern styling techniques and everyday front-end patterns."
+    "description": "Discover Kevin Powell\u2019s CSS tutorials and practical explanations of responsive layouts, modern styling techniques and everyday front-end patterns."
   },
   "/resources/ahmad-shadeed/": {
     "title": "Ahmad Shadeed: CSS Layout and UI Design Articles",
-    "description": "Explore Ahmad Shadeed’s visual explanations of CSS layouts, responsive components and interface edge cases, selected for front-end developers."
+    "description": "Explore Ahmad Shadeed\u2019s visual explanations of CSS layouts, responsive components and interface edge cases, selected for front-end developers."
   },
   "/resources/lynn-fisher/": {
     "title": "Lynn Fisher: Creative CSS and Front-End Inspiration",
-    "description": "Explore Lynn Fisher’s creative front-end work, CSS illustrations and experimental interfaces for inspiration beyond everyday component patterns."
+    "description": "Explore Lynn Fisher\u2019s creative front-end work, CSS illustrations and experimental interfaces for inspiration beyond everyday component patterns."
   },
   "/resources/state-of-css-devographics/": {
     "title": "State of CSS: Front-End Trends and Developer Surveys",
@@ -158,9 +156,5 @@
   "/resources/mdn-web-docs/": {
     "title": "MDN Web Docs: CSS, HTML and JavaScript Reference",
     "description": "Find MDN Web Docs for CSS syntax, HTML elements, JavaScript APIs and browser compatibility. Go directly to authoritative web platform documentation."
-  },
-  "/articles/css-grid-responsive/": {
-    "title": "Responsive CSS Grid and Practical Layouts",
-    "description": "Build responsive grids, share tracks with Subgrid, and adapt 15 working layouts with copyable code."
   }
 }

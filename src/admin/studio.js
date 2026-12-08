@@ -123,14 +123,14 @@ function draftCard(draft) {
   if (draft.path) {
     const published = draft.status === 'published';
     const submitted = release?.status === 'submitted';
-    const link = published ? `<a href="${escape(draft.path)}" target="_blank" rel="noopener">View local preview</a>`
+    const link = published ? `<a href="/admin/local-preview${escape(draft.path)}">View local preview</a>`
       : `<a href="/admin/draft-preview${escape(draft.path)}">Preview draft</a>`;
     const action = published ? state.livePublishing && `<button type="button" class="${submitted ? 'secondary' : 'primary'}" data-action="live" data-id="${escape(draft.path)}"${actionDisabled()}>${submitted ? 'View publication' : 'Review live publication'}</button>`
       : state.localPublishing && `<button type="button" class="primary" data-action="publish-authored" data-id="${escape(draft.path)}"${actionDisabled()}>Add to local site</button>`;
     return `<article class="draft-card"><div class="card-top"><span class="format${draft.type === 'quick-win' ? ' quick' : ''}">${label(draft.type)}</span><span class="feature">${submitted ? 'Sent for live deployment' : published ? 'Available on local site' : 'Authored draft'}</span></div><h3>${escape(draft.title)}</h3><div class="card-actions">${link}${action || ''}</div></article>`;
   }
   const live = draft.publishedAt && state.livePublishing;
-  return `<article class="draft-card"><div class="card-top"><span class="format${draft.type === 'quick-win' ? ' quick' : ''}">${label(draft.type)}</span><span class="feature">${release?.status === 'submitted' ? 'Sent for live deployment' : draft.publishedAt ? 'Added to local site' : draft.savedAt ? 'Saved to content' : 'Ready for review'}</span></div><h3>${escape(draft.title)}</h3><p class="card-summary">${escape(draft.summary)}</p><div class="card-sources">${links(draft.sources)}</div><div class="card-actions"><button type="button" class="secondary" data-action="edit" data-id="${draft.id}"${actionDisabled()}>${draft.publishedAt ? 'View content' : 'Review & edit'}</button>${draft.savedAt && !draft.publishedAt ? `<a href="/admin/draft-preview/${draft.type === 'article' ? 'articles' : 'quick-wins'}/${escape(draft.slug)}/">Preview saved draft</a>` : ''}${draft.publishedAt ? `<a href="/${draft.type === 'article' ? 'articles' : 'quick-wins'}/${escape(draft.slug)}/" target="_blank" rel="noopener">View local preview</a>` : ''}${live ? `<button type="button" class="${release?.status === 'submitted' ? 'secondary' : 'primary'}" data-action="live" data-id="${draft.id}"${actionDisabled()}>${release?.status === 'submitted' ? 'View publication' : 'Review live publication'}</button>` : ''}</div></article>`;
+  return `<article class="draft-card"><div class="card-top"><span class="format${draft.type === 'quick-win' ? ' quick' : ''}">${label(draft.type)}</span><span class="feature">${release?.status === 'submitted' ? 'Sent for live deployment' : draft.publishedAt ? 'Added to local site' : draft.savedAt ? 'Saved to content' : 'Ready for review'}</span></div><h3>${escape(draft.title)}</h3><p class="card-summary">${escape(draft.summary)}</p><div class="card-sources">${links(draft.sources)}</div><div class="card-actions"><button type="button" class="secondary" data-action="edit" data-id="${draft.id}"${actionDisabled()}>${draft.publishedAt ? 'View content' : 'Review & edit'}</button>${draft.savedAt && !draft.publishedAt ? `<a href="/admin/draft-preview/${draft.type === 'article' ? 'articles' : 'quick-wins'}/${escape(draft.slug)}/">Preview saved draft</a>` : ''}${draft.publishedAt ? `<a href="/admin/local-preview/${draft.type === 'article' ? 'articles' : 'quick-wins'}/${escape(draft.slug)}/">View local preview</a>` : ''}${live ? `<button type="button" class="${release?.status === 'submitted' ? 'secondary' : 'primary'}" data-action="live" data-id="${draft.id}"${actionDisabled()}>${release?.status === 'submitted' ? 'View publication' : 'Review live publication'}</button>` : ''}</div></article>`;
 }
 
 async function refresh() {
@@ -490,11 +490,12 @@ function showHomepageTopic() {
 }
 $('#homepage-edit-topic').addEventListener('change', showHomepageTopic);
 function renderHomepageIdeas() {
+  if (!homepageSettings) return;
   const query = $('#homepage-idea-search').value.trim().toLowerCase();
   const filter = $('#homepage-idea-state').value;
   const proposals = homepageProposals.filter(item => (filter === 'all' || (filter === 'demonstrated' ? item.status === 'demonstrated' : item.status !== 'demonstrated')) && [item.articleTitle, item.title, item.interaction, item.result].join(' ').toLowerCase().includes(query));
   $('#homepage-ideas-status').textContent = `${proposals.length} of ${homepageProposals.length} article demos`;
-  $('#homepage-proposals').innerHTML = proposals.map(item => `<details class="homepage-proposal"><summary><span class="homepage-proposal-article">${escape(item.articleTitle)}</span><span class="homepage-proposal-title">${escape(item.title)}</span><span class="homepage-proposal-state">${item.status === 'demonstrated' ? 'Demonstrated' : item.status === 'needed' ? 'Needs a demo' : 'Ready'}</span></summary><div class="homepage-proposal-body"><dl><div><dt>Try this</dt><dd>${escape(item.interaction)}</dd></div><div><dt>What you’ll see</dt><dd>${escape(item.result)}</dd></div><div><dt>Implementation notes</dt><dd>${escape(item.fallback)}</dd></div></dl><div class="homepage-actions">${item.demoId ? `<a href="/admin/demo-preview/${escape(item.demoId)}/#css-in-action" target="_blank" rel="noopener">Preview demo</a><button type="button" class="secondary" data-home-use="${escape(item.demoId)}">Use now</button><button type="button" class="secondary" data-home-plan="${escape(item.demoId)}">Choose a month</button>` : ''}</div><a href="${escape(item.articlePath)}" target="_blank" rel="noopener">Read the article</a><p>${item.status === 'demonstrated' ? 'Already demonstrated · excluded from new ideas.' : 'Working demo · preview it or choose a month in Schedule demos.'}</p>${item.status !== 'demonstrated' && item.status !== 'needed' ? `<button type="button" class="secondary" data-home-demonstrated="${escape(item.articleSlug)}">Mark demonstrated</button>` : ''}</div></details>`).join('') || '<p class="homepage-no-ideas">No matching demos. Try another search or filter.</p>';
+  $('#homepage-proposals').innerHTML = proposals.map(item => `<details class="homepage-proposal"><summary><span class="homepage-proposal-article">${escape(item.articleTitle)}</span><span class="homepage-proposal-title">${escape(item.title)}</span><span class="homepage-proposal-state">${item.status === 'demonstrated' ? 'Demonstrated' : item.status === 'needed' ? 'Needs a demo' : 'Ready'}</span></summary><div class="homepage-proposal-body"><dl><div><dt>Try this</dt><dd>${escape(item.interaction)}</dd></div><div><dt>What you’ll see</dt><dd>${escape(item.result)}</dd></div><div><dt>Implementation notes</dt><dd>${escape(item.fallback)}</dd></div></dl><div class="homepage-actions">${item.demoId ? `<a href="/admin/demo-preview/${escape(item.demoId)}/">Preview demo</a><button type="button" class="secondary" data-home-use="${escape(item.demoId)}">Use now</button><button type="button" class="secondary" data-home-plan="${escape(item.demoId)}">Choose a month</button>` : ''}</div><a href="${escape(item.articlePath)}" target="_blank" rel="noopener">Read the article</a><p>${item.status === 'demonstrated' ? 'Already demonstrated · excluded from new ideas.' : 'Working demo · preview it or choose a month in Schedule demos.'}</p>${item.status !== 'demonstrated' && item.status !== 'needed' ? `<button type="button" class="secondary" data-home-demonstrated="${escape(item.articleSlug)}">Mark demonstrated</button>` : ''}</div></details>`).join('') || '<p class="homepage-no-ideas">No matching demos. Try another search or filter.</p>';
 }
 $('#homepage-idea-search').addEventListener('input', renderHomepageIdeas);
 $('#homepage-idea-state').addEventListener('change', renderHomepageIdeas);
@@ -558,7 +559,10 @@ $('#homepage-form').addEventListener('submit', async event => {
   } catch (error) { $('#homepage-status').textContent = error.message; }
   finally { button.disabled = false; }
 });
-api('homepage-feature').then(renderHomepage).catch(error => { $('#homepage-status').textContent = error.message; });
+api('homepage-feature').then(renderHomepage).catch(error => {
+  $('#homepage-status').textContent = error.message;
+  $('#homepage-ideas-status').textContent = 'Could not load article demos. Restart Editorial Studio and reload this page.';
+});
 
 for (const event of ['input', 'change']) $('#homepage-form').addEventListener(event, () => { homepageDirty = true; });
 async function saveHomepageAction(action, success) {
@@ -643,3 +647,18 @@ $('#homepage-proposals').addEventListener('click', event => {
     else $('#homepage-schedule-status').textContent = 'This demo is already demonstrated or no month is free. Used demos can be revisited with Use now.';
   }
 });
+
+function openStudioSection() {
+  const target = document.getElementById(location.hash.slice(1));
+  if (target?.id === 'homepage-demos') {
+    $('#homepage-idea-state').value = 'all';
+    setHomepageView('ideas');
+    renderHomepageIdeas();
+  } else if (target?.id === 'studio-drafts' || target?.id === 'studio-published') {
+    view = target.dataset.view;
+    render();
+  } else return;
+  target.focus({ preventScroll: true });
+}
+window.addEventListener('hashchange', openStudioSection);
+openStudioSection();

@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, writeFile, symlink, stat } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import sharp from 'sharp';
 import { checkedRecord, sourceUrl } from '../build/content.mjs';
 import { imageIsCurrent } from '../build/article-media.mjs';
@@ -16,8 +16,8 @@ const releaseDirectory = (root, id) => {
 
 function command(binary, args, cwd, { env = gitEnv, timeout = 120_000 } = {}) {
   return new Promise((resolve, reject) => {
-    execFile(binary, args, { cwd, env, timeout, maxBuffer: 8_000_000 }, (error, stdout) => {
-      if (error) reject(error); else resolve(stdout.trim());
+    execFile(binary, args, { cwd, env, timeout, maxBuffer: 8_000_000 }, (error, stdout, stderr) => {
+      if (error) reject(Object.assign(error, { stdout, stderr })); else resolve(stdout.trim());
     });
   });
 }
@@ -63,7 +63,50 @@ async function branchHead(root, remote, branch) {
 async function verifyCandidate(checkout) {
   try {
     await command('npm', ['run', 'verify'], checkout, { env: { ...process.env, OPENAI_API_KEY: '', CONTEXT: '', VERCEL_ENV: '', VERCEL_TARGET_ENV: '' } });
-  } catch { throw new Error('Release checks failed. Run npm run verify in your project for details, then prepare the release again.'); }
+  } catch (error) {
+    await writeFile(join(checkout, 'verify.log'), [error.message, error.stdout, error.stderr].filter(Boolean).join('\n'), { mode: 0o600 });
+    throw new Error(`Release checks failed. See .tcl-admin/releases/${basename(checkout)}/verify.log for the checks from this release.`);
+  }
+}
+
+async function includePublicationSeo(root, checkout, { record, files, snapshot }) {
+  const metadataPath = 'content/seo/metadata.json';
+  const topicsPath = 'content/seo/topics.json';
+  const [localMetadataBytes, baseMetadataBytes, localTopicsBytes, baseTopicsBytes] = await Promise.all([
+    readFile(join(root, metadataPath)), readFile(join(checkout, metadataPath)),
+    readFile(join(root, topicsPath)), readFile(join(checkout, topicsPath)),
+  ]);
+  const [localMetadata, baseMetadata, localTopics, baseTopics] =
+    [localMetadataBytes, baseMetadataBytes, localTopicsBytes, baseTopicsBytes].map(bytes => JSON.parse(bytes));
+  const save = (path, value, localBytes) => {
+    files.set(path, Buffer.from(JSON.stringify(value, null, 2) + '\n'));
+    snapshot[path] = hash(localBytes);
+  };
+  if (JSON.stringify(localMetadata[record.path]) !== JSON.stringify(baseMetadata[record.path])) {
+    if (Object.hasOwn(localMetadata, record.path)) baseMetadata[record.path] = localMetadata[record.path];
+    else delete baseMetadata[record.path];
+    save(metadataPath, baseMetadata, localMetadataBytes);
+  }
+
+  const collection = record.type === 'article' ? 'articles' : 'quickWins';
+  let changedTopics = false;
+  const localBySlug = new Map(localTopics.map(topic => [topic.slug, topic[collection]]));
+  for (const topic of baseTopics) {
+    const order = localBySlug.get(topic.slug);
+    if (!order) continue;
+    const members = topic[collection];
+    const localPosition = order.indexOf(record.slug);
+    const basePosition = members.indexOf(record.slug);
+    if (localPosition >= 0 && basePosition < 0) {
+      const next = order.slice(localPosition + 1).find(slug => members.includes(slug));
+      members.splice(next === undefined ? members.length : members.indexOf(next), 0, record.slug);
+      changedTopics = true;
+    } else if (localPosition < 0 && basePosition >= 0) {
+      members.splice(basePosition, 1);
+      changedTopics = true;
+    }
+  }
+  if (changedTopics) save(topicsPath, baseTopics, localTopicsBytes);
 }
 
 async function publicationFiles(root, draft) {
@@ -108,6 +151,7 @@ export async function prepareLiveRelease(draft, { root, configuration, verify = 
   const { record, files, snapshot, image } = await publicationFiles(root, draft);
   const id = randomUUID();
   const checkout = releaseDirectory(root, id);
+  const publication = { record, files, snapshot };
   await mkdir(join(root, '.tcl-admin/releases'), { recursive: true, mode: 0o700 });
   try {
     await git(root, ['clone', '--no-hardlinks', '--no-checkout', '--', root, checkout]);
@@ -120,6 +164,7 @@ export async function prepareLiveRelease(draft, { root, configuration, verify = 
       catalog.images[record.slug] = image;
       files.set(catalogPath, Buffer.from(JSON.stringify(catalog, null, 2) + '\n'));
     }
+    await includePublicationSeo(root, checkout, publication);
     const paths = [...files.keys()].sort();
     // A staged version of one of these files belongs to the user; leave it alone.
     if (await git(root, ['diff', '--cached', '--name-only', '--', ...paths])) throw new Error('One of the release files is already staged. Commit or unstage it before preparing this release.');

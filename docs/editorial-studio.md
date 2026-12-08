@@ -26,6 +26,17 @@ Run `npm run admin`, then open **http://127.0.0.1:4174/admin/**. The command bui
 2. Click **Create article draft**. Studio creates a local entry in **Drafts**, suggests a unique URL slug, and uses the first prose paragraph for the summary when no summary is supplied. It preserves the text of the Markdown body, including headings, links, lists, tables, and fenced code. Plain text also works. Importing runs locally and uses no API credits.
 3. Review the fields and use **Preview formatting** to check the body. **Save draft to content** writes the article file and adds **Preview saved draft** on its card. **Add to local site** runs the existing review, artwork, and build workflow. Open **Review live publication** from the resulting Published card when you’re ready to prepare a live release.
 
+Studio opens saved draft and local publication previews in the same window. Use **Back to Editorial Studio** above the article to return to **Drafts** or **Published**. The link also appears on guide subpages.
+
+**Homepage demos** in the Studio header opens the complete article demo list, including previously demonstrated items. **Preview demo** opens the working example. **Back to Editorial Studio** takes you to the demo list.
+
+### Preview navigation and homepage demos UI review
+
+- The previous private preview used the public masthead and had no return action. The running Studio process also returned an error before loading homepage settings. Restarting the service with the current checkout restored 19 article demos.
+- Desktop and phone captures show the return link above the article and the existing demo workspace populated. The preview link uses the existing cream surface, accent and focus treatment. The public layout retains its existing navigation. Relevant decisions are DD-01, DD-08, DD-11 and DD-12.
+- Verified draft, published and demo round trips, guide section navigation, keyboard activation and return focus. The preview link is native HTML with a 44 CSS pixel minimum height. Both browser suites cover the existing demo interactions, scheduling and filtering. The private preview link and homepage panel passed scoped accessibility scans.
+- `npm run verify` passed 69 unit tests, the build and the SEO audit. The Studio and Grid browser suites passed all 52 checks. Verified the running Studio at 1440 CSS pixels in Chromium and 375 CSS pixels in WebKit. Native Electron chrome, screen readers and physical devices were outside the check.
+
 ### Article import UI review
 
 - **Scope and baseline.** The [Studio baseline](design/DESIGN_BASELINE.md#visual-references) opens with a research-led introduction and homepage tools. The new form appears before the homepage tools and opens the existing draft editor. The desktop and phone captures from the article import browser test show the established palette, type, and rounded paper (DD-01, DD-02, DD-04, DD-11, DD-12). The public templates and publishing controls keep their existing roles.
@@ -53,7 +64,7 @@ For a file-authored article or Quick Win, use **Preview draft** and **Add to loc
 
 ## Approve and publish live
 
-After **Add to local site** completes, choose **Review live publication** on the draft card or inside its editor. The studio creates an isolated release from your current committed `main`, adds just the selected content and its artwork, and runs `npm run verify` against that exact candidate. It merges only that article’s image-catalog entry; other pending articles and unrelated local edits stay out of the release.
+After **Add to local site** completes, choose **Review live publication** on the draft card or inside its editor. The studio creates an isolated release from your current committed `main`, adds the selected content and its artwork, and runs `npm run verify` against that exact candidate. The release also includes the selected entry’s image catalog record, search metadata, and memberships in existing topic pages. If verification fails, Studio points to the private log for that exact build.
 
 The review shows the destination repository and branch, the checked commit, the files, and an expandable content diff. Preparing a release makes no changes to the live site or your working branch. Check **I approve this content and the listed files for the live website**, then click **Approve & publish live** to publish that checked commit. Changes to the content, staging area, or branches after preparation require a fresh review.
 

@@ -5,7 +5,7 @@
 | First | CSS Grid Fundamentals at `/articles/css-grid/` | Start with a five-card layout, work through a two-column exercise and a full-width card, then explore sizing, placement, and alignment. Tabs are Start here, Sizing, Placement, and Alignment. |
 | One day later | Responsive CSS Grid and Practical Layouts at `/articles/css-grid-responsive/` | Build layouts that adapt to their containers, compare independent tracks with Subgrid, and copy working patterns. Tabs are Responsive, Advanced, Layouts, and Tools. |
 
-**CSS Grid Fundamentals** has a publication date of December 6, 2026. It opens from **Read the latest** at `/articles/css-grid/`. The responsive and advanced follow-up remains a local editorial draft. When a published installment becomes the newest article, the homepage action opens the series introduction.
+**CSS Grid Fundamentals** was published December 6, 2026. **Responsive CSS Grid and Practical Layouts** was added to the local site December 8 and opens from **Read the latest** there. Its opening paragraph links to Fundamentals for readers who are new to Grid.
 
 ## Editorial approach
 
@@ -43,3 +43,9 @@ The local homepage opens the introduction with its Draft preview label. The resp
 ### Two-article merge
 
 Verified the expanded Start here tab and the Sizing, Placement, and Alignment routes on the local site. Studio shows two Grid drafts. Node 22 verification passed all 69 unit tests, the build, and the production SEO audit. All 18 targeted browser checks passed across Chromium, Firefox, and mobile WebKit.
+
+### Responsive article release review
+
+The previous homepage action opened Fundamentals even after the second article was added locally. The December 8 candidate opens the responsive article from the same homepage action (DD-05), and the opening paragraph links readers back to Fundamentals. Verified the link and keyboard navigation in desktop Chromium and mobile WebKit. The same destination appears in the isolated build, along with all four guide routes.
+
+Studio’s original release failed the related-topic check. The prepared candidate now contains the article, cover, image catalog record, search metadata and topic membership. Node 22 verification passed on the local checkout and the isolated release. The live review dialog showed the checked release and required explicit approval. Native Electron chrome and physical devices were outside this review.

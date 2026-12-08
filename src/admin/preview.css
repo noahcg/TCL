@@ -1,0 +1,19 @@
+@view-transition {
+  navigation: none;
+}
+
+.studio-preview-bar {
+  background: var(--paper);
+  color: var(--ink);
+  border-block: 1px solid var(--rule);
+}
+
+.studio-preview-bar a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding-block: .35rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}

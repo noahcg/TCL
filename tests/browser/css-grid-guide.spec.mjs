@@ -1,6 +1,7 @@
 import { expect, test as base } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { checkedRecord, loadContent } from '../../src/build/content.mjs';
+import { compareArticlePublication } from '../../src/build/article-media.mjs';
 import { once } from 'node:events';
 import { mkdtemp, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -13,7 +14,8 @@ const test=base.extend({studio:[async ({},use)=>{
   const workspace=await mkdtemp(join(tmpdir(),'tcl-grid-drafts-'));
   await symlink(join(process.cwd(),'dist'),join(workspace,'dist'));
   const inventory=await loadContent(null,{includeUnpublished:true});
-  const records=inventory.map(entry=>entry.slug==='css-grid' ? checkedRecord({...entry,status:'draft',date:undefined}) : entry);
+  const records=inventory.map(entry=>[fundamentals, practical].includes(entry.path) && entry.status === 'published'
+    ? { ...checkedRecord({...entry,status:'draft',date:undefined}), authoredFile:entry.authoredFile } : entry);
   const server=await createAdminServer({root:workspace,apiKey:null,inventoryLoader:async()=>records});
   server.listen(0,'127.0.0.1');
   await once(server,'listening');
@@ -36,7 +38,8 @@ const articles=(await loadContent(null,{includeUnpublished:true})).filter(entry=
   entry.type==='article' && ['css-grid','css-grid-responsive'].includes(entry.slug));
 const hasAdvanced=articles.some(entry=>entry.path===practical);
 const availablePaths=Object.values(paths).filter(path=>hasAdvanced || !path.startsWith(practical));
-const fundamentalsStatus=articles.find(entry=>entry.path===fundamentals).status;
+const publishedGrid=articles.filter(entry=>entry.status==='published').sort(compareArticlePublication);
+const latestGrid=publishedGrid[0];
 
 test('Grid Fundamentals opens on the site and each saved Grid article is reviewable in Studio', async ({page,studio,request})=>{
   const figures=new Set();
@@ -47,17 +50,18 @@ test('Grid Fundamentals opens on the site and each saved Grid article is reviewa
     await expect(page.getByRole('link',{name:entry.title,exact:true})).toHaveCount(entry.status==='published'?1:0);
   }
   const search=await (await request.get('/search-index.json')).json();
-  expect(search.content.some(entry=>entry.url===fundamentals)).toBe(fundamentalsStatus==='published');
-  expect(search.content.some(entry=>entry.url===practical)).toBe(false);
+  for (const entry of articles) {
+    expect(search.content.some(item=>item.url===entry.path)).toBe(entry.status==='published');
+  }
   const preview = await request.get(paths.fundamentals);
   expect(preview.ok()).toBeTruthy();
   expect(await preview.text()).toContain('noindex');
   for (const path of availablePaths) {
-    expect((await request.get(path)).status(),path).toBe(path.startsWith(fundamentals)?200:404);
+    expect((await request.get(path)).status(),path).toBe(path.startsWith(fundamentals) || publishedGrid.some(entry=>path.startsWith(entry.path)) ? 200 : 404);
   }
   expect((await request.get(root+'css-grid-sizing/')).status()).toBe(404);
   await page.goto('/');
-  await expect(page.getByRole('link',{name:'Read the latest'})).toHaveAttribute('href',paths.fundamentals);
+  await expect(page.getByRole('link',{name:'Read the latest'})).toHaveAttribute('href',latestGrid?.path || paths.fundamentals);
   await page.goto(studio+'/admin/');
   await page.getByRole('button',{name:/^Drafts/}).click();
   for (const entry of articles) {

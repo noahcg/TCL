@@ -2,9 +2,10 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { parse } from 'parse5';
 import { loadContent, nodeText, walk } from '../../src/build/content.mjs';
+import { compareArticlePublication } from '../../src/build/article-media.mjs';
 
 const published = await loadContent();
-const articles = published.filter(entry => entry.type === 'article').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+const articles = published.filter(entry => entry.type === 'article').sort(compareArticlePublication);
 const quickWins = published.filter(entry => entry.type === 'quick-win');
 
 test('every article has a unique loaded hero and the archive feature uses the same file', async ({ page, request }) => {
@@ -242,7 +243,7 @@ for (const method of ['pointer', 'keyboard']) {
         await link.press('Enter');
       }
     };
-    const readingStart = { path:'/articles/css-grid/', title:'CSS Grid Fundamentals' };
+    const readingStart = articles[0];
     await page.goto('/');
     const latestAction = page.getByRole('link', { name: 'Read the latest', exact: true });
     await expect(latestAction).toHaveAttribute('href', readingStart.path);

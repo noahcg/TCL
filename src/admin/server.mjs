@@ -249,35 +249,37 @@ export async function createAdminServer({ root = process.cwd(), apiKey = process
         response.writeHead(308, { ...security, Location: '/admin/' }).end();
         return;
       }
-      const prefix = '/admin/draft-preview';
-      const draftPath = /^\/admin\/draft-preview(\/(?:articles|quick-wins)\/[a-z0-9-]+\/)(cover\.jpg|(?:[a-z0-9-]+\/){1,2})?$/.exec(url.pathname);
-      if (draftPath) {
+      const contentPreview = /^(\/admin\/(draft|local)-preview)(\/(?:articles|quick-wins)\/[a-z0-9-]+\/)(cover\.jpg|(?:[a-z0-9-]+\/){1,2})?$/.exec(url.pathname);
+      if (contentPreview) {
+        const [, prefix, kind, entryPath, suffix] = contentPreview;
+        const isDraft = kind === 'draft';
+        const status = isDraft ? 'draft' : 'published';
         const entries = await inventoryLoader();
-        const draft = entries.find(item => item.status === 'draft' && item.path === draftPath[1]);
-        if (!draft) return send(404, 'Draft not found.', 'text/plain');
-        const cover = draftPath[2] === 'cover.jpg';
-        const path = draft.path + (cover ? '' : draftPath[2] || '');
-        if (path !== draft.path && !draft.guide?.pages.some(view => view.path === path)) return send(404, 'Guide page not found.', 'text/plain');
+        const record = entries.find(item => item.status === status && item.path === entryPath);
+        if (!record) return send(404, 'Preview not found.', 'text/plain');
+        const cover = suffix === 'cover.jpg';
+        const path = entryPath + (cover ? '' : suffix || '');
+        if (path !== entryPath && !record.guide?.pages.some(view => view.path === path)) return send(404, 'Guide page not found.', 'text/plain');
         let image;
-        if (draft.type === 'article' && (path === draft.path || draft.guide?.chapterLayout === 'article')) {
+        if (record.type === 'article' && (path === entryPath || record.guide?.chapterLayout === 'article')) {
           const { images } = await readMediaCatalog();
-          const candidate = images[draft.slug];
-          if (imageIsCurrent(draft, candidate)) image = await validateArticleImage(draft, candidate);
+          const candidate = images[record.slug];
+          if (imageIsCurrent(record, candidate)) image = await validateArticleImage(record, candidate);
         }
         if (cover) {
           return image
             ? send(200, await readFile(image.source), mime['.jpg'])
             : send(404, 'Draft cover not found.', 'text/plain');
         }
-        const entry = image ? { ...draft, image: { ...image, path: prefix + draft.path + 'cover.jpg' } } : draft;
-        const seriesStart = draft.seriesStart || draft.slug;
-        const seriesDrafts = entries.filter(item => item.status === 'draft' && item.type === 'article'
-          && (item.slug === seriesStart || item.seriesStart === seriesStart));
-        const previewPaths = new Set(seriesDrafts.flatMap(item => item.guide?.pages.map(view=>view.path) || [item.path]));
+        const entry = image ? { ...record, image: { ...image, path: prefix + entryPath + 'cover.jpg' } } : record;
+        const seriesStart = record.seriesStart || record.slug;
+        const seriesDrafts = isDraft ? entries.filter(item => item.status === 'draft' && item.type === 'article'
+          && (item.slug === seriesStart || item.seriesStart === seriesStart)) : [];
+        const previewPaths = new Set([entry, ...seriesDrafts].flatMap(item => item.guide?.pages.map(view=>view.path) || [item.path]));
         const [route] = detailRoutes(entry,[...entries.filter(item=>item.status==='published'), ...seriesDrafts],{ prefix, path });
         const body = route.body.replace(/href="(\/articles\/[^"#]+)(#[^"]*)?"/g, (link, target, fragment='') =>
           previewPaths.has(target) ? `href="${prefix}${target}${fragment}"` : link);
-        return send(200, page({ ...route, body, robots:'noindex, nofollow' }), mime['.html']);
+        return send(200, page({ ...route, body, robots:'noindex, nofollow', studioReturn: isDraft ? '/admin/#studio-drafts' : '/admin/#studio-published' }), mime['.html']);
       }
       if (url.pathname.startsWith('/assets/layout-lab/')) {
         const asset = await labAsset(url.pathname.slice('/assets/layout-lab/'.length));
@@ -288,13 +290,14 @@ export async function createAdminServer({ root = process.cwd(), apiKey = process
         const config = await readFeature(root);
         if (!Object.hasOwn(config.features, preview[1])) return send(404, 'Demo not found.', 'text/plain');
         const articles = (await inventoryLoader()).filter(item => item.type === 'article' && !['draft','archived'].includes(item.status));
-        return send(200, page({ path: '/', homepage: true, body: cssInAction(articles, { config: { ...config, mode: 'manual', pinned: preview[1] } }) }), mime['.html']);
+        return send(200, page({ path: '/', homepage: true, robots:'noindex, nofollow', studioReturn:'/admin/#homepage-demos',
+          body: cssInAction(articles, { config: { ...config, mode: 'manual', pinned: preview[1] } }) }), mime['.html']);
       }
       if (url.pathname === '/admin/') {
         const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
         return send(200, html.replace('STUDIO_SESSION_TOKEN', token), mime['.html']);
       }
-      if (['/admin/studio.css', '/admin/studio.js'].includes(url.pathname)) {
+      if (['/admin/studio.css', '/admin/studio.js', '/admin/preview.css'].includes(url.pathname)) {
         return send(200, await readFile(new URL(`.${url.pathname.slice(6)}`, import.meta.url)), mime[extname(url.pathname)]);
       }
       if (url.pathname.startsWith('/admin/')) return send(404, 'Not found.', 'text/plain');

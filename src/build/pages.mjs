@@ -88,7 +88,7 @@ function credit(entry) {
   return `<footer class="credit">${attribution ? `<p>${e(attribution)}</p>` : ''}${source ? `<p>Source <a href="${e(source)}">${e(new URL(source).hostname)}</a></p>` : ''}</footer>`;
 }
 
-export function page({ path, title, intro, body, siteUrl, robots, homepage = false, image, article, entry = article, guideParent, guideView, items = [], breadcrumbs = [], analytics = false, gaMeasurementId = null }) {
+export function page({ path, title, intro, body, siteUrl, robots, homepage = false, image, article, entry = article, guideParent, guideView, items = [], breadcrumbs = [], analytics = false, gaMeasurementId = null, studioReturn }) {
   const seo = seoMetadata(path, title, intro, entry);
   const metadata = `${seo.title} · ${site}`;
   const description = seo.description;
@@ -139,6 +139,7 @@ ${homepage ? '<link rel="preload" as="image" href="/assets/tcl-homepage-backgrou
 ${stageArt ? `<link rel="preload" as="image" href="/assets/tcl-${stageArt}-hero.webp" fetchpriority="high">` : ''}
 ${article && image ? `<link rel="preload" as="image" href="${e(image.path)}" fetchpriority="high">` : ''}
 <link rel="stylesheet" href="/assets/site.css">
+${studioReturn ? '<link rel="stylesheet" href="/admin/preview.css">' : ''}
 ${homepage ? '<link rel="stylesheet" href="/assets/home-background/home-background.css">\n<script type="module" src="/assets/home-background/home-background.js"></script>' : ''}
 ${homepage ? '<link rel="stylesheet" href="/assets/css-in-action.css"><link rel="stylesheet" href="/assets/article-demos.css">\n<script type="module" src="/assets/css-in-action.js"></script>' : ''}
 ${interior === 'quick-index' ? '<link rel="stylesheet" href="/assets/quick-wins.css">' : ''}
@@ -155,7 +156,7 @@ ${analytics || gaMeasurementId ? `<script type="module" src="/assets/analytics.j
 <a class="skip" href="#main-content">Skip to content</a>
 ${!homepage ? '<div class="page-art" aria-hidden="true"></div>' : ''}
 ${masthead(path)}
-<main id="main-content" tabindex="-1">${body}</main>
+<main id="main-content" tabindex="-1">${studioReturn ? `<div class="studio-preview-bar"><div class="shell"><a href="${e(studioReturn)}">Back to Editorial Studio</a></div></div>` : ''}${body}</main>
 ${footer(path)}
 </body>
 </html>

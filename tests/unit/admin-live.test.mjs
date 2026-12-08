@@ -20,10 +20,13 @@ async function fixture(t, type = 'quick-win') {
   const root = join(directory, 'project');
   await mkdir(join(root, 'content/authored'), { recursive: true });
   await mkdir(join(root, 'content/media'), { recursive: true });
+  await mkdir(join(root, 'content/seo'), { recursive: true });
   await writeFile(join(root, '.gitignore'), '.tcl-admin/\nnode_modules/\ndist/\n');
   await writeFile(join(root, 'README.md'), 'Original README\n');
   await writeFile(join(root, 'other.txt'), 'Original file\n');
   await writeFile(join(root, 'content/media/article-images.json'), JSON.stringify({ version: 1, images: {} }, null, 2) + '\n');
+  await writeFile(join(root, 'content/seo/metadata.json'), '{"\/articles\/existing\/":{"title":"Existing"}}\n');
+  await writeFile(join(root, 'content/seo/topics.json'), '[{"slug":"layout","title":"Layout","articles":["existing"],"quickWins":[]}]\n');
   await git(root, 'init', '--initial-branch=main');
   await git(root, 'config', 'user.name', 'Studio Test');
   await git(root, 'config', 'user.email', 'studio@example.test');
@@ -123,7 +126,7 @@ test('New remote commits block the prepared publication without replacing remote
   assert.equal(await remoteHead(f.root, f.configuration.remotes[1]), changed);
 });
 
-test('An authored guide release includes only its image and catalog entry and requires the guide routes', async t => {
+test('An authored guide release includes only its artwork and SEO entries and requires the guide routes', async t => {
   const f = await fixture(t, 'article');
   delete f.record.adminDraftId;
   f.record.body += '\n\n<h2 id="layout-examples">Layout examples</h2>\n\nA layout example.';
@@ -143,17 +146,27 @@ test('An authored guide release includes only its image and catalog entry and re
   await writeFile(join(f.root, `src${path}`), bytes);
   const catalog = { version: 1, images: { [f.draft.slug]: image, 'another-pending-article': { title: 'Do not publish this yet' } } };
   await writeFile(join(f.root, 'content/media/article-images.json'), JSON.stringify(catalog, null, 2) + '\n');
+  await writeFile(join(f.root, 'content/seo/metadata.json'), JSON.stringify({
+    [f.draft.id]: { title:f.draft.title }, '/articles/existing/': { title:'Unrelated edit' },
+  }));
+  await writeFile(join(f.root, 'content/seo/topics.json'), JSON.stringify([
+    { slug:'layout', title:'Unrelated edit', articles:[f.draft.slug,'pending','existing'], quickWins:['pending-tip'] },
+  ]));
   await assert.rejects(prepareLiveRelease(f.draft, { root:f.root, configuration:f.configuration, verify:async () => {} }),
     /did not build all Visual Guide pages/);
   const release = await prepareLiveRelease(f.draft, { root: f.root, configuration: f.configuration, verify: async checkout => {
     const prepared = JSON.parse(await readFile(join(checkout, 'content/media/article-images.json'), 'utf8'));
     assert.deepEqual(Object.keys(prepared.images), [f.draft.slug]);
     assert.equal(digest(await readFile(join(checkout, `src${path}`))), checksum);
+    const metadata = JSON.parse(await readFile(join(checkout, 'content/seo/metadata.json')));
+    assert.deepEqual(metadata, { '/articles/existing/':{ title:'Existing' }, [f.draft.id]:{ title:f.draft.title } });
+    const topics = JSON.parse(await readFile(join(checkout, 'content/seo/topics.json')));
+    assert.deepEqual(topics, [{ slug:'layout', title:'Layout', articles:[f.draft.slug,'existing'], quickWins:[] }]);
     const route = join(checkout,'dist',f.draft.id,'examples');
     await mkdir(route,{recursive:true});
     await writeFile(join(route,'index.html'),'<h1>Examples</h1>');
   } });
-  assert.equal(release.files.length, 3);
+  assert.equal(release.files.length, 5);
   await submitLiveRelease(release, { root: f.root });
   const committed = JSON.parse(await git(f.root, 'show', 'HEAD:content/media/article-images.json'));
   assert.deepEqual(Object.keys(committed.images), [f.draft.slug]);
