@@ -12,7 +12,12 @@ async function openDemo(page, id) {
     const response = await route.fetch();
     await route.fulfill({ response, body: (await response.text()).replace(/<section class="css-in-action"[\s\S]*?<\/section>/, cssInAction(articles, { config: { ...config, mode:'manual', pinned:id } })) });
   });
-  await page.goto('/?example=' + id + '#css-in-action');
+  await page.goto('/?example=' + id);
+  // Place the demo before clicking so smooth fragment scrolling cannot move the target.
+  await page.locator('#css-in-action').evaluate(async section => {
+    await document.fonts.ready;
+    section.scrollIntoView({behavior:'instant'});
+  });
 }
 for (const [id, demo] of Object.entries(articleDemos)) {
   test(`${id}: real article demo, matching CSS, interactions and narrow reflow`, async ({ page }) => {
@@ -40,6 +45,13 @@ for (const [id, demo] of Object.entries(articleDemos)) {
       const before = await layout();
       await workbench.getByRole('checkbox').check();
       await expect.poll(layout).not.toEqual(before);
+    } else if (id === 'when-is-modern-css-ready-for-production') {
+      const heading = workbench.locator('.ad-headline');
+      const toggle = workbench.getByRole('checkbox', { name: 'Balance lines' });
+      await toggle.check();
+      await expect(heading).toHaveCSS('text-wrap-style', 'balance');
+      await toggle.uncheck();
+      await expect(heading).toHaveCSS('text-wrap-style', 'auto');
     } else if (id === 'css-custom-properties') {
       const child = workbench.locator('.ad-variable-child');
       await workbench.getByLabel('Switch the outer accent').check();

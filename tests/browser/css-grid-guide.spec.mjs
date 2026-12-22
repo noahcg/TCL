@@ -34,12 +34,13 @@ const paths={
   fundamentals, sizing:fundamentals+'sizing/', placement:fundamentals+'placement/', alignment:fundamentals+'alignment/',
   responsive:practical, advanced:practical+'advanced/', layouts:practical+'patterns/', tools:practical+'tools/',
 };
-const articles=(await loadContent(null,{includeUnpublished:true})).filter(entry=>
-  entry.type==='article' && ['css-grid','css-grid-responsive'].includes(entry.slug));
+const inventory=(await loadContent(null,{includeUnpublished:true})).filter(entry=>entry.type==='article');
+const articles=inventory.filter(entry=>['css-grid','css-grid-responsive'].includes(entry.slug));
 const hasAdvanced=articles.some(entry=>entry.path===practical);
 const availablePaths=Object.values(paths).filter(path=>hasAdvanced || !path.startsWith(practical));
-const publishedGrid=articles.filter(entry=>entry.status==='published').sort(compareArticlePublication);
-const latestGrid=publishedGrid[0];
+const publishedGrid=articles.filter(entry=>entry.status==='published');
+const published=inventory.filter(entry=>entry.status==='published').sort(compareArticlePublication);
+const readingStart=published.find(entry=>entry.slug===published[0]?.seriesStart) || published[0];
 
 test('Grid Fundamentals opens on the site and each saved Grid article is reviewable in Studio', async ({page,studio,request})=>{
   const figures=new Set();
@@ -61,7 +62,7 @@ test('Grid Fundamentals opens on the site and each saved Grid article is reviewa
   }
   expect((await request.get(root+'css-grid-sizing/')).status()).toBe(404);
   await page.goto('/');
-  await expect(page.getByRole('link',{name:'Read the latest'})).toHaveAttribute('href',latestGrid?.path || paths.fundamentals);
+  await expect(page.getByRole('link',{name:'Read the latest'})).toHaveAttribute('href',readingStart?.path || paths.fundamentals);
   await page.goto(studio+'/admin/');
   await page.getByRole('button',{name:/^Drafts/}).click();
   for (const entry of articles) {

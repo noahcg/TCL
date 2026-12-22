@@ -5,6 +5,24 @@ const check = (id, text, checked = false) => `<label class="ad-control"><input t
 const sample = (text = 'A little room for good ideas.') => `<div class="ad-sample">${text}</div>`;
 export const articleDemos = {
   ...gridHomepageDemos,
+  'when-is-modern-css-ready-for-production': {
+    help: 'Toggle line balancing and compare where the heading breaks. At some widths the breaks may already be even.',
+    fallback: 'Ordinary wrapping keeps the full heading readable when balancing is unavailable.',
+    support: 'text-wrap: balance',
+    html: `<input type="checkbox" id="ad-balance"><label for="ad-balance" class="ad-control">Balance lines</label>
+      <h4 class="ad-headline">When is modern CSS ready for production?</h4>`,
+    css: `.ad-headline {
+  max-inline-size: 32ch;
+}
+
+#ad-balance:checked ~ .ad-headline {
+  text-wrap: balance;
+}
+
+@supports not (text-wrap: balance) {
+  #ad-balance, #ad-balance + label { display: none; }
+}`,
+  },
   'scroll-state': {
     help: 'Swipe the shelf or focus it and use the arrow keys.',
     html: `<label class="ad-control ad-snap-toggle"><input type="checkbox" id="ad-snap-highlight" checked><span>Highlight the snapped card</span></label>

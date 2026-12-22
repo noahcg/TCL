@@ -189,6 +189,13 @@
 .lab-readout:empty { display: none }
 .lab-controls:not(:has([data-width], [data-height])) .lab-readout { flex-basis: auto; align-self: center }
 
+/* Center the width against the controls, excluding the label above the select. */
+:is([data-demo="production-wrap"], [data-demo="production-layout"]) .lab-controls .lab-readout {
+  align-self: flex-end;
+  min-block-size: var(--lab-target);
+  align-content: center;
+}
+
 .layout-demo figcaption {
   order: 1;
   padding: var(--lab-space-3) var(--lab-inset);

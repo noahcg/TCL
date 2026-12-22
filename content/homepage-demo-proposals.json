@@ -2,6 +2,13 @@
   "version": 1,
   "proposals": [
     {
+      "articleSlug": "when-is-modern-css-ready-for-production",
+      "title": "Balance a heading one declaration at a time",
+      "interaction": "Toggle line balancing and compare where the heading breaks.",
+      "result": "The browser can redistribute words across lines without changing the text.",
+      "fallback": "Ordinary wrapping keeps the full heading readable."
+    },
+    {
       "articleSlug": "css-grid",
       "title": "Start with two shared columns.",
       "interaction": "Follow the column lines as the items wrap.",

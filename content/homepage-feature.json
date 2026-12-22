@@ -26,6 +26,13 @@
     "aspect-ratio"
   ],
   "features": {
+    "when-is-modern-css-ready-for-production": {
+      "topic": "Progressive enhancement",
+      "headline": "What happens when a browser ignores a rule?",
+      "explanation": "A heading already wraps to fit its space. Add text-wrap: balance and a supporting browser can even out the lines.",
+      "demoTitle": "Balancing a heading",
+      "demoDescription": "Compare ordinary wrapping with balanced lines at the same width."
+    },
     "container-queries": {
       "topic": "Container queries",
       "headline": "Components that respond to their own space.",

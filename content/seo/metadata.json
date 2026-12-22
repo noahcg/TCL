@@ -1,4 +1,8 @@
 {
+  "/articles/when-is-modern-css-ready-for-production/": {
+    "title": "When Is Modern CSS Ready for Production?",
+    "description": "Learn when modern CSS is safe to ship, what Baseline means, and how to build reliable fallbacks with the cascade and @supports."
+  },
   "/articles/css-grid/": {"title": "CSS Grid Fundamentals", "description": "Build your first grid, then learn to size tracks, place items, and align cards without losing the reading order."},
   "/articles/css-grid-responsive/": {"title":"Responsive CSS Grid and Practical Layouts","description":"Build responsive grids, share tracks with Subgrid, and adapt 15 working layouts with copyable code."},
   "/articles/css-custom-properties/": {

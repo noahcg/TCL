@@ -20,7 +20,7 @@
       {"title": "Debug the winning declaration", "text": "Inspect the element in browser developer tools and find the declaration that actually applies. Check whether competing rules belong to different origins or cascade layers before comparing selector weights. Specificity explains only part of the decision. A deliberate layer order can keep resets, component styles and intentional overrides understandable as a project grows."},
       {"title": "Choose selectors that describe intent", "text": "Use :is() to group alternatives and :where() when those alternatives should add no specificity. Use :has() when styling depends on a matching relationship, such as a card containing an image. These selectors are useful for different reasons; combining them blindly can make a rule harder to debug. Begin with the focused examples below, then test the selector against the actual markup."}
     ],
-    "articles": ["specificity", "the-layer-rule", "smart-selectors", "modern-resets", "css-custom-properties"],
+    "articles": ["specificity", "the-layer-rule", "smart-selectors", "modern-resets", "css-custom-properties", "when-is-modern-css-ready-for-production"],
     "quickWins": ["style-one-element-based-on-another"]
   },
   {
