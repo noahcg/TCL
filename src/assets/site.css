@@ -813,7 +813,16 @@ th { background:var(--soft) }
 .suggestion-cta > div h2 { margin:0; font:550 clamp(1.9rem,3vw,2.65rem)/1.1 var(--serif); text-wrap:balance }
 .suggestion-cta em { color:var(--orange) }
 .suggestion-cta p { margin:.65rem 0 0; max-width:49ch; color:var(--muted); font:400 1.1rem/1.55 var(--sans) }
-.button.suggestion-action { min-height:52px; padding:.85rem 1.55rem; border-radius:5rem; font-size:1.0625rem; color:var(--white) }
+.button.suggestion-action {
+  min-height:52px;
+  min-inline-size:0;
+  max-inline-size:100%;
+  padding:.85rem 1.55rem;
+  border-radius:5rem;
+  font-size:1.0625rem;
+  overflow-wrap:anywhere;
+  color:var(--white);
+}
 .suggestion-action:active { background:var(--pine) }
 .home-request {
   display:flex;
