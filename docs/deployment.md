@@ -79,3 +79,9 @@ Redeploy the previous accepted build in the hosting provider. Repeat direct URL,
 Open `https://www.thecascadelounge.com/?analytics=off` once in each browser profile you use. The production analytics loader saves `va-disable=1` in local storage, shows confirmation, and removes the helper parameter from the URL before either provider initializes. It skips GA4 and Vercel Analytics on that visit and subsequent visits on the same origin. A Vercel `beforeSend` filter also drops events if the preference is enabled after initialization. GA4's disable flag and consent update stop an already loaded tag when a storage event announces exclusion from another tab.
 
 Use `?analytics=on` to include that browser again. Preferences are per browser/profile and origin; clearing site storage removes them, and private windows need their own opt-out. Historical analytics remain unchanged. If storage is unavailable, the explicit opt-out suppresses the current visit and displays that it could not be saved. Local and preview builds never load analytics.
+
+## Article suggestions
+
+The local preview runs the same validation as the Vercel function and discards submissions. Test it with `npm run dev` at `/suggest/`. A static file server alone cannot process the POST.
+
+Configure `RESEND_API_KEY`, `TCL_SUGGEST_FROM` (a verified sender) and `TCL_SUGGEST_TO` (the private recipient) as server environment variables in Vercel before enabling live delivery. Keep these out of generated assets and source control. The function sends plain text through [Resend](https://resend.com/docs/api-reference/emails/send-email) and includes a reply address only when supplied. Test an authorized delivery and the optional reply address before publication. The honeypot and per-instance throttle are basic spam controls. The throttle resets on cold starts and is independent across instances. Netlify would require a separate function mapping.

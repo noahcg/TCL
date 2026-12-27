@@ -152,7 +152,7 @@ ${guideView ? '<link rel="stylesheet" href="/assets/visual-guide.css"><script ty
 <script type="module"${['quick-index', 'articles-detail'].includes(interior) || path === '/search/' ? ' blocking="render"' : ''} src="/assets/site.js"></script>
 ${analytics || gaMeasurementId ? `<script type="module" src="/assets/analytics.js"${analytics ? ' data-vercel="true"' : ''}${gaMeasurementId ? ` data-ga-measurement-id="${e(gaMeasurementId)}"` : ''}></script>` : ''}
 </head>
-<body class="site-page ${homepage ? 'home-page' : interior ? `interior-page ${interior}${collection}${guideClass}` : 'utility-page'}">
+<body class="site-page ${homepage ? 'home-page' : interior ? `interior-page ${interior}${collection}${guideClass}` : 'utility-page'}${path?.startsWith('/suggest/') ? ' suggestion-route' : ''}">
 <a class="skip" href="#main-content">Skip to content</a>
 ${!homepage ? '<div class="page-art" aria-hidden="true"></div>' : ''}
 ${masthead(path)}
@@ -201,6 +201,13 @@ export function home(entries, { previewArticle } = {}) {
     <a class="home-scroll-cue" href="#css-in-action" aria-label="Explore CSS in action below"><svg viewBox="0 0 24 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v24m-7-7 7 7 7-7"/></svg></a>
     </div>
     ${cssInAction(entries)}
+    <section class="home-request" id="suggest-a-topic" aria-labelledby="home-request-title">
+      <div>
+        <h2 id="home-request-title">What should I cover next?</h2>
+        <p>Send me a CSS question or an idea for a future article.</p>
+      </div>
+      <a class="button suggestion-action" href="/suggest/">Suggest a topic ${forward}</a>
+    </section>
   </div>
   ${topicNavigation('home-topic-navigation')}`;
 }
@@ -256,6 +263,7 @@ export function articlesPage(entries) {
     ${ordered.length ? `<section class="archive-list" aria-label="All articles"><ul role="list">
       ${ordered.map(entry => `<li class="archive-row">${archiveEntryCopy(entry, `archive-${entry.slug}`)}</li>`).join('')}
     </ul></section>` : ''}
+    ${suggestionCTA()}
     ${topicNavigation('archive-topic-navigation')}
   </div>`;
 }
@@ -503,6 +511,7 @@ export function detail(entry, entries = []) {
         ${readingBody(html, entry)}
         ${entry.url ? `<p><a class="text-link" href="${e(entry.url)}">Visit ${e(entry.title)} ${arrow}</a></p>` : ''}
         ${credit(entry)}
+        ${entry.type === 'article' ? suggestionCTA() : ''}
         ${relatedReading(entry, entries)}
       </div>
     </div></div>
@@ -574,8 +583,9 @@ function guideDetail(entry, entries, view, breadcrumbs, prefix) {
         <div class="prose">
           ${readingBody(html,view)}
           ${parent ? `<p><a href="${e(prefix + parent.path)}">Back to ${e(parent.label)}</a></p>` : ''}
+          ${home ? credit(entry) + suggestionCTA() : ''}
           ${related}
-          ${home ? credit(entry) + relatedReading(entry,entries) : ''}
+          ${home ? relatedReading(entry,entries) : ''}
         </div>
       </div>
     </div>
@@ -602,6 +612,54 @@ export function detailRoutes(entry, entries = [], { prefix = '', path = null } =
       entry:home ? entry : null, article:home ? entry : null, guideParent:home ? null : entry, guideView:view,
       breadcrumbs, image:entry.image, items:view.categories?.flatMap(category => category.patterns) };
   });
+}
+
+function suggestionCTA() {
+  return `<aside class="suggestion-cta" aria-labelledby="suggestion-heading">
+    <div><h2 id="suggestion-heading">What should I write about <em>next?</em></h2>
+    <p>Have a CSS question you’ve been wrestling with? I’d love to hear what’s on your mind.</p></div>
+    <a class="button suggestion-action" href="/suggest/">Suggest a topic ${forward}</a>
+  </aside>`;
+}
+
+function suggestionLayout(title, intro, content) {
+  return `<div class="shell suggestion-page">
+    <header class="request-intro">
+      <a class="request-back" href="/#suggest-a-topic">${icon('back', 'link-icon')} Back to the Lounge</a>
+      <h1>${title}</h1>
+      <p>${intro}</p>
+    </header>
+    ${content}
+  </div>`;
+}
+
+export function suggestionPage() {
+  return suggestionLayout('Suggest a topic', 'Tell me what you’d like to learn about CSS. Your idea could shape a future article.', `
+    <form class="suggestion-form" action="/api/suggest/" method="post">
+      <p id="suggestion-error" role="alert">I couldn’t receive your suggestion. Check the fields and try again in a few minutes.</p>
+      <label>What would you like me to cover?
+        <input name="topic" required maxlength="160" pattern=".*\\S.*" title="Enter a topic with at least one non-space character." placeholder="Grid, Flexbox, typography…">
+      </label>
+      <label>Tell me a little more <span>Optional</span>
+        <textarea name="details" rows="3" maxlength="2000"></textarea>
+      </label>
+      <div>
+        <label for="suggestion-email">Your email <span>Optional</span></label>
+        <input id="suggestion-email" name="email" type="email" maxlength="254" autocomplete="email" aria-describedby="suggestion-email-note">
+        <p class="suggestion-note" id="suggestion-email-note">Leave an email address if you’d like a reply.</p>
+      </div>
+      <label hidden>Leave this field empty<input name="website" tabindex="-1" autocomplete="off"></label>
+      <button class="button suggestion-action" type="submit">Send suggestion ${forward}</button>
+      <p role="status"></p>
+    </form>
+    <script type="module" src="/assets/suggest.js"></script>`);
+}
+
+export function suggestionThanks(local) {
+  return suggestionLayout('Thanks for the idea', local ? 'Your suggestion passed validation. No email was sent in this local preview.' : 'Your suggestion is on its way. Thanks for helping shape a future article.', `
+    <div class="suggestion-return">
+      <a class="button suggestion-action" href="/articles/">Browse articles ${forward}</a>
+    </div>`);
 }
 
 export function searchPage() {

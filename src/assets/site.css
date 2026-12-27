@@ -805,3 +805,118 @@ th { background:var(--soft) }
     --wordmark-rules:CanvasText;
   }
 }
+
+/* Article suggestions */
+.suggestion-cta { display:flex; align-items:center; flex-wrap:wrap; gap:1.4rem 2rem; padding-top:clamp(2rem,4vw,3rem) }
+.prose .suggestion-cta { border-top:1px solid var(--rule); margin-top:3rem }
+.suggestion-cta > div { flex:1 1 29rem }
+.suggestion-cta > div h2 { margin:0; font:550 clamp(1.9rem,3vw,2.65rem)/1.1 var(--serif); text-wrap:balance }
+.suggestion-cta em { color:var(--orange) }
+.suggestion-cta p { margin:.65rem 0 0; max-width:49ch; color:var(--muted); font:400 1.1rem/1.55 var(--sans) }
+.button.suggestion-action { min-height:52px; padding:.85rem 1.55rem; border-radius:5rem; font-size:1.0625rem; color:var(--white) }
+.suggestion-action:active { background:var(--pine) }
+.home-request {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:1.5rem 3rem;
+  margin:clamp(3.5rem,6vw,6rem) 6.22vw 0;
+  padding-block-start:clamp(2rem,3.5vw,3.5rem);
+  border-block-start:1px solid #626b53;
+  scroll-margin-block:2rem;
+}
+.home-request > div { flex:1 1 24rem; min-width:0 }
+.home-request h2 { font-size:clamp(2.25rem,4vw,3.5rem); font-weight:450; line-height:1.08 }
+.home-request p { margin-block-start:.65rem; color:#c8c6ae; font-size:1.0625rem }
+.home-request .suggestion-action,.suggestion-form .suggestion-action,.suggestion-return .suggestion-action {
+  border-color:#cb560b;
+  border-radius:.35rem;
+  padding-inline:1.25rem;
+}
+.suggestion-route {
+  --suggestion-muted:#c8c6ae;
+  --suggestion-rule:#65735b;
+  --suggestion-field:#142118;
+  --suggestion-field-edge:#74836b;
+  background:#111a14;
+  color:var(--home-cream);
+}
+.suggestion-route .page-art { display:none }
+.suggestion-route .skip { color:var(--orange) }
+.suggestion-page {
+  display:grid;
+  grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);
+  align-items:start;
+  gap:clamp(2.5rem,6vw,6rem);
+  padding-block:clamp(2.5rem,5vw,5.25rem);
+}
+.request-intro h1 { margin:.55rem 0 .85rem; font-size:clamp(2.75rem,4.4vw,3.75rem); font-weight:450; line-height:1 }
+.request-intro p { max-width:33ch; color:var(--suggestion-muted); font-size:1.125rem }
+.request-back {
+  display:inline-flex;
+  align-items:center;
+  gap:.55rem;
+  min-height:44px;
+  margin-block-end:.8rem;
+  color:var(--amber);
+  font-size:.9375rem;
+  font-weight:600;
+}
+.suggestion-form {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:1.5rem;
+  inline-size:100%;
+  max-inline-size:42rem;
+  padding-block-start:1.25rem;
+  border-block-start:1px solid var(--suggestion-rule);
+  color-scheme:dark;
+}
+.suggestion-form label { display:block; font-size:1.0625rem; font-weight:650 }
+.suggestion-form label span { margin-inline-start:.5rem; color:var(--suggestion-muted); font-size:.875rem; font-weight:400 }
+.suggestion-form :is(input,textarea) {
+  display:block;
+  width:100%;
+  min-height:48px;
+  margin-block-start:.35rem;
+  padding:.7rem .8rem;
+  border:0;
+  border-block-end:1px solid var(--suggestion-field-edge);
+  border-radius:0;
+  background:var(--suggestion-field);
+  color:var(--home-cream);
+  font:400 1rem/1.5 var(--sans);
+}
+.suggestion-form textarea { resize:vertical }
+.suggestion-form input::placeholder,.suggestion-note { color:var(--suggestion-muted) }
+.suggestion-form input::placeholder { opacity:1 }
+.suggestion-note { margin-block-start:.5rem; font-size:.9375rem }
+.suggestion-form .suggestion-action,.suggestion-return .suggestion-action { justify-self:start }
+.suggestion-form [role=status] { min-width:0; color:var(--amber); font-weight:600 }
+.suggestion-form [role=status]:empty { position:absolute; clip-path:inset(50%) }
+#suggestion-error { color:var(--amber); font-weight:600 }
+#suggestion-error:not(:target) { display:none }
+.suggestion-form button:disabled { cursor:wait; background:var(--pine) }
+.suggestion-page :focus-visible { outline-color:var(--amber); outline-offset:4px }
+@media(max-width:52rem) {
+  .suggestion-page { grid-template-columns:minmax(0,1fr); gap:2rem }
+  .request-back { margin-block-end:.5rem }
+  .request-intro p { font-size:1.0625rem }
+}
+@media(forced-colors:active) {
+  .home-request { border-color:CanvasText }
+  .home-request p { color:CanvasText }
+  .suggestion-route {
+    --suggestion-muted:CanvasText;
+    --suggestion-rule:CanvasText;
+    --suggestion-field:Field;
+    --suggestion-field-edge:FieldText;
+    --amber:LinkText;
+    background:Canvas;
+    color:CanvasText;
+  }
+  .suggestion-form :is(input,textarea) { color:FieldText }
+  .suggestion-form input::placeholder { color:FieldText }
+  .button.suggestion-action { border-color:ButtonText; background:ButtonFace; color:ButtonText }
+}
+@media print { .suggestion-cta { display:none } }

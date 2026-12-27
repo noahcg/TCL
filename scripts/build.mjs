@@ -7,7 +7,7 @@ import { loadContent, sourceUrl } from '../src/build/content.mjs';
 import { buildEnvironment } from '../src/build/environment.mjs';
 import { compareArticlePublication, loadArticleImages } from '../src/build/article-media.mjs';
 import { loadHomeShareImage } from '../src/build/site-media.mjs';
-import { articlesPage, detailRoutes, home, notFound, page, quickPage, resourcesPage, searchPage, topicsPage, topicPage } from '../src/build/pages.mjs';
+import { articlesPage, detailRoutes, home, notFound, page, quickPage, resourcesPage, searchPage, suggestionPage, suggestionThanks, topicsPage, topicPage } from '../src/build/pages.mjs';
 
 import { topics, topicPath, topicEntries, seoMetadata, sitemapXml, atomFeed } from '../src/build/seo.mjs';
 
@@ -42,6 +42,8 @@ const routes = [
   { path: '/resources/', title: 'Resources', body: resourcesPage(resources), items:resources },
   { path:'/topics/', title:'Learn CSS by Topic', body:topicsPage(), items:topics.map(topic => ({ title:topic.title, path:topicPath(topic) })) },
   ...topics.map(topic => ({ path:topicPath(topic), title:topic.title, intro:topic.description, body:topicPage(topic,content), items:topicEntries(topic,content), breadcrumbs:[{title:'CSS Topics',path:'/topics/'},{title:topic.title,path:topicPath(topic)}] })),
+  { path: '/suggest/', title: 'Suggest a topic', intro: 'Send The Cascade Lounge a CSS question or an idea for a future article, with an optional email address for a reply.', body: suggestionPage(), noIndex: true },
+  { path: '/suggest/thanks/', title: 'Thanks for the idea', intro: 'Thank you for suggesting an article topic for The Cascade Lounge. Explore more CSS articles and guides.', body: suggestionThanks(isLocal), noIndex: true },
   { path: '/search/', title: 'Search', body: searchPage(), noIndex: true },
   { path: null, title: 'Page not found', body: notFound(), noIndex: true },
   ...details,

@@ -1,0 +1,16 @@
+# Article suggestions · local review
+
+## Scope and baseline
+
+The owner requested a dedicated homepage invitation below “Under the Surface” and above “CSS topics.” The section gives the suggestion a heading, a short explanation and one action. The archive and article invitations provide entry from reading routes. The form and confirmation use an open two-column layout based on “The CSS behind it.” The form sits directly on a forest background and stacks beneath its introduction on phones.
+
+Compared the prior homepage header with Chromium captures at 390 and 1440 CSS pixels. The small editorial note returns beside “A Closer Look.” The invitation uses the same margins as the teaching feature and begins at a horizontal rule below the code. The button aligns to the right on desktop and sits beneath the copy on phones. The form uses cream Newsreader, muted copy, ruled fields and a solid burnt-orange action. Form labels remain visible during input, and the email hint is associated with its field.
+
+Relevant decisions are DD-01 through DD-05, DD-07, DD-08 and DD-12. Catalog entries 19, 29, 32, 76, 88, 90–95 and 98 informed the open composition, action hierarchy, feedback and reuse.
+
+## Checks
+
+- Node 22 `npm run verify` passed with 70 unit tests and zero broken internal links. Mail routing is exercised using a mock. No mail configuration appears in generated assets.
+- Chromium and mobile WebKit checks cover the homepage section order, native homepage and archive navigation, article entry, footer exclusion, validation, keyboard submission, retry with values retained, Back, confirmation and anonymous submission without JavaScript. The homepage and teaching-feature suites also exercise the scroll cue, reduced motion, source and example interaction.
+- Scoped axe checks cover the invitations, form and confirmation. Reflow checks span 320 to 1440 pixels, including 200% text and increased spacing at 768 pixels. Forced-colors checks cover the homepage and form. Primary suggestion actions are 52 pixels high or taller. Cream on the main forest background measures 14.31:1, muted copy on forest 10.28:1, input rules against their fill 4.13:1, and cream on the primary action 5.90:1.
+- Studio, Lab, and the CSS examples require no implementation changes for this review. Physical devices, screen readers and provider delivery remain unverified. This build is for local review.

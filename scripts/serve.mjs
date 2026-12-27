@@ -1,3 +1,4 @@
+import { handleSuggestion } from '../api/suggest.js';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
@@ -12,6 +13,10 @@ const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=u
   '.woff2': 'font/woff2', '.json': 'application/json', '.txt': 'text/plain', '.xml': 'application/xml' };
 
 const server = createServer(async (request, response) => {
+  if (request.url === '/api/suggest/') {
+    // Local preview validates the submission and discards it, even with delivery credentials set.
+    return handleSuggestion(request, response, async () => true);
+  }
   if (!['GET', 'HEAD'].includes(request.method)) {
     response.writeHead(405, { Allow: 'GET, HEAD' }).end();
     return;
