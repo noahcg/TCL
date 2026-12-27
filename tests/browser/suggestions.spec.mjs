@@ -8,6 +8,7 @@ test('reader can reach the suggestion form, recover from a failed delivery and s
   await cta.focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/suggest\/$/);
+  await expect(page.getByRole('link', { name: 'Back to the Lounge' })).toHaveCount(0);
   const topic = page.getByLabel('What would you like me to cover?');
   const send = page.getByRole('button', { name: 'Send suggestion' });
   await send.click();
@@ -92,4 +93,20 @@ test('archive action remains usable with extra spacing and enlarged text', async
     expect(await page.locator(selector).evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
     if (selector === '.suggestion-cta') await action.click();
   }
+});
+
+test('rate-limit feedback retains CSS and keeps the form usable', async ({ page }) => {
+  await page.goto('/suggest/');
+  const topic = page.getByLabel('What would you like me to cover?');
+  const details = page.getByLabel('Tell me a little more');
+  const send = page.getByRole('button', { name: 'Send suggestion' });
+  await topic.fill('CSS nesting and :has()');
+  await details.fill('.card:has(> img) { --color: red; }');
+  await page.route('**/api/suggest/', route => route.fulfill({ status: 429, headers: { 'Retry-After': '3600' } }), { times: 1 });
+  await send.click();
+  await expect(page.locator('.suggestion-form [role=status]')).toContainText('try again in an hour');
+  await expect(details).toHaveValue('.card:has(> img) { --color: red; }');
+  await expect(send).toBeFocused();
+  await send.press('Enter');
+  await expect(page).toHaveURL(/\/suggest\/thanks\/$/);
 });

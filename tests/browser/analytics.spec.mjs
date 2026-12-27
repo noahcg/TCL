@@ -55,6 +55,15 @@ test('local previews do not initialize production analytics', async ({ page }) =
   expect(analyticsRequests).toEqual([]);
 });
 
+test('production suggestion routes do not load analytics providers', async ({ page }) => {
+  const requests = await mockProduction(page);
+  for (const path of ['/suggest/', '/suggest/thanks/']) {
+    await page.goto(origin + path);
+    await expect(page.locator('script[src="/assets/analytics.js"]')).toHaveCount(0);
+  }
+  expect(requests).toEqual({ google: [], vercel: [], collections: [] });
+});
+
 test('the production loader injects the installed SDK with the existing content security policy', async ({ page }) => {
   const origin = 'https://analytics.example';
   await page.route(`${origin}/**`, async route => {

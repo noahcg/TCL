@@ -39,7 +39,7 @@
     "marked": "15.0.12",
     "mdn-data": "2.38.0",
     "parse5": "8.1.1",
-    "sanitize-html": "2.18.2",
+    "sanitize-html": "2.19.0",
     "sharp": "0.35.5"
   },
   "devDependencies": {

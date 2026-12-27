@@ -8,12 +8,22 @@ import { parse } from 'parse5';
 import { nodeText, walk } from '../src/build/content.mjs';
 
 // Verify actual production output without changing the developer's local preview.
-export async function checkSeo(directory, origin) {
+export async function checkSeo(directory, origin, privateFixtures = {}) {
   async function files(folder) {
     return (await Promise.all((await readdir(folder,{withFileTypes:true})).map(entry =>
       entry.isDirectory() ? files(join(folder,entry.name)) : [join(folder,entry.name)]))).flat();
   }
   const output = await files(directory);
+  for (const filename of output) {
+    const path = relative(directory, filename);
+    assert(!/^(admin|api|src|tests)\//.test(path) && !/(^|\/)\.(env(?:\.|$)|git(?:\/|$)|tcl-admin(?:\/|$))/.test(path),
+      `Private source or data path in the production output: ${path}`);
+    if (!/\.(?:html|m?js|css|json|txt|xml|svg|map)$/i.test(filename)) continue;
+    const contents = await readFile(filename, 'utf8');
+    for (const [name, fixture] of Object.entries(privateFixtures)) {
+      assert(!contents.includes(fixture), `Private setting ${name} is exposed in ${path}`);
+    }
+  }
   const pages = new Map();
   const titles = new Set();
   const descriptions = new Set();
@@ -79,8 +89,20 @@ export async function checkSeo(directory, origin) {
 if (import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const temporary = await mkdtemp(join(tmpdir(),'tcl-seo-'));
   const origin = 'https://www.thecascadelounge.com';
+  const privateFixtures = {
+    OPENAI_API_KEY: 'tcl-fixture-private-studio-key',
+    TCL_SUGGEST_KEY: '0123456789abcdef'.repeat(4),
+    UPSTASH_REDIS_REST_TOKEN: 'tcl-fixture-private-store-token',
+    UPSTASH_REDIS_REST_URL: 'https://tcl-fixture-private-store.upstash.io/',
+    RESEND_API_KEY: 'tcl-fixture-private-mail-key',
+    TCL_SUGGEST_FROM: 'tcl-fixture-private-from@example.invalid',
+    TCL_SUGGEST_TO: 'tcl-fixture-private-to@example.invalid',
+  };
   try {
-    execFileSync(process.execPath,['scripts/build.mjs'],{stdio:'pipe',env:{...process.env,CONTEXT:'production',VERCEL_ENV:'production',VERCEL_TARGET_ENV:'production',TCL_SITE_URL:origin,TCL_OUTPUT_DIRECTORY:temporary}});
-    console.log(JSON.stringify(await checkSeo(temporary,origin),null,2));
+    execFileSync(process.execPath, ['scripts/build.mjs'], { stdio: 'pipe', env: {
+      ...process.env, ...privateFixtures, CONTEXT: 'production', VERCEL_ENV: 'production',
+      VERCEL_TARGET_ENV: 'production', TCL_SITE_URL: origin, TCL_OUTPUT_DIRECTORY: temporary,
+    } });
+    console.log(JSON.stringify(await checkSeo(temporary, origin, privateFixtures), null, 2));
   } finally { await rm(temporary,{recursive:true,force:true}); }
 }

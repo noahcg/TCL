@@ -47,6 +47,11 @@ test('The private server protects its API and completes scan, draft, save and pu
   assert.equal((await call('scan', {}, { Origin: 'https://evil.example' })).status, 403);
   assert.equal(await rawStatus({ Host: 'evil.example' }), 403);
   assert.equal(await rawStatus({ 'Sec-Fetch-Site': 'cross-site' }), 403);
+  assert.equal(await rawStatus({ 'Sec-Fetch-Site': 'same-site' }), 403);
+  assert.equal((await call('scan', [], { 'Content-Type': 'application/json-patch+json' })).status, 415);
+  assert.equal((await call('scan', [], { 'Content-Encoding': 'gzip' })).status, 415);
+  assert.equal((await call('scan', [])).status, 400);
+  assert.equal((await call('scan', { focus: 'a'.repeat(650_000) })).status, 413);
   assert.equal((await fetch(`${origin}/admin/ai.mjs`)).status, 404);
   assert.equal((await fetch(`${origin}/.env.local`)).status, 404);
   assert.equal((await call('state')).data.configured, true);

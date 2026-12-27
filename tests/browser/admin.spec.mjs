@@ -69,7 +69,11 @@ const testStudio = test.extend({
       await use({ url: `http://127.0.0.1:${server.address().port}/admin/`, releaseId: readyRelease.id, failPublication: () => { failPublication = true; } });
     } finally {
       await server.waitForIdle();
-      await new Promise(resolve => server.close(resolve));
+      await new Promise(resolve => {
+        server.close(resolve);
+        // A browser tab can still be polling the Studio when this fixture exits.
+        server.closeAllConnections();
+      });
       await rm(root, { recursive: true, force: true });
     }
   },

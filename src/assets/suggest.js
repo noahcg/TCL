@@ -18,15 +18,18 @@ form.addEventListener('submit', async event => {
       location.assign('/suggest/thanks/');
       return;
     }
-    if (response.status === 400) {
-      status.textContent = 'Check your topic and email address, then try again.';
+    if (response.status === 400 || response.status === 413) {
+      status.textContent = 'Check your topic, details, and email address, then try again.';
     } else if (response.status === 429) {
-      status.textContent = 'Too many submissions in a short time. Wait a minute and try again.';
+      const wait = Number(response.headers.get('Retry-After'));
+      status.textContent = wait > 60
+        ? 'The suggestion inbox is busy. Please try again in an hour.'
+        : 'Too many submissions in a short time. Wait a minute and try again.';
     } else {
-      status.textContent = 'Suggestions are temporarily unavailable. I couldn’t confirm delivery.';
+      status.textContent = 'Suggestions are temporarily unavailable. I couldn’t confirm your suggestion.';
     }
   } catch {
-    status.textContent = 'I couldn’t confirm delivery. Check your connection and try again.';
+    status.textContent = 'I couldn’t confirm your suggestion. Check your connection and try again.';
   }
   button.disabled = false;
   button.focus();

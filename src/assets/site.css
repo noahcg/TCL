@@ -859,18 +859,8 @@ th { background:var(--soft) }
   gap:clamp(2.5rem,6vw,6rem);
   padding-block:clamp(2.5rem,5vw,5.25rem);
 }
-.request-intro h1 { margin:.55rem 0 .85rem; font-size:clamp(2.75rem,4.4vw,3.75rem); font-weight:450; line-height:1 }
+.request-intro h1 { margin:0 0 .85rem; font-size:clamp(2.75rem,4.4vw,3.75rem); font-weight:450; line-height:1 }
 .request-intro p { max-width:33ch; color:var(--suggestion-muted); font-size:1.125rem }
-.request-back {
-  display:inline-flex;
-  align-items:center;
-  gap:.55rem;
-  min-height:44px;
-  margin-block-end:.8rem;
-  color:var(--amber);
-  font-size:.9375rem;
-  font-weight:600;
-}
 .suggestion-form {
   display:grid;
   grid-template-columns:minmax(0,1fr);
@@ -932,7 +922,6 @@ th { background:var(--soft) }
 }
 @media(max-width:52rem) {
   .suggestion-page { grid-template-columns:minmax(0,1fr); gap:2rem }
-  .request-back { margin-block-end:.5rem }
   .request-intro p { font-size:1.0625rem }
 }
 @media(forced-colors:active) {

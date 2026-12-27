@@ -95,6 +95,7 @@ export function page({ path, title, intro, body, siteUrl, robots, homepage = fal
   const url = siteUrl && path ? new URL(path, siteUrl).href : null;
   const imageUrl = siteUrl && image ? new URL(image.path, siteUrl).href : null;
   const interior = interiorVariant(path);
+  const suggestionRoute = path?.startsWith('/suggest/');
   const collection = ['/articles/', '/quick-wins/', '/resources/'].includes(path) ? ' collection-page' : '';
   const guideClass = path === '/topics/responsive-layout/' ? ' responsive-layout-page' : '';
   const stageArt = interior && (interior === 'articles-index' ? 'articles' : interior === 'resources-index' ? 'resources' : interior.startsWith('quick') ? 'quick-win' : 'article');
@@ -150,9 +151,9 @@ ${hasCustomPropertiesDemos(guideView || entry) ? '<link rel="stylesheet" href="/
 ${hasGridDemos(guideView || entry) ? '<link rel="stylesheet" href="/assets/grid-guide.css"><script type="module" src="/assets/grid-guide.js"></script>' : ''}
 ${guideView ? '<link rel="stylesheet" href="/assets/visual-guide.css"><script type="module" src="/assets/visual-guide.js"></script>' : ''}
 <script type="module"${['quick-index', 'articles-detail'].includes(interior) || path === '/search/' ? ' blocking="render"' : ''} src="/assets/site.js"></script>
-${analytics || gaMeasurementId ? `<script type="module" src="/assets/analytics.js"${analytics ? ' data-vercel="true"' : ''}${gaMeasurementId ? ` data-ga-measurement-id="${e(gaMeasurementId)}"` : ''}></script>` : ''}
+${!suggestionRoute && (analytics || gaMeasurementId) ? `<script type="module" src="/assets/analytics.js"${analytics ? ' data-vercel="true"' : ''}${gaMeasurementId ? ` data-ga-measurement-id="${e(gaMeasurementId)}"` : ''}></script>` : ''}
 </head>
-<body class="site-page ${homepage ? 'home-page' : interior ? `interior-page ${interior}${collection}${guideClass}` : 'utility-page'}${path?.startsWith('/suggest/') ? ' suggestion-route' : ''}">
+<body class="site-page ${homepage ? 'home-page' : interior ? `interior-page ${interior}${collection}${guideClass}` : 'utility-page'}${suggestionRoute ? ' suggestion-route' : ''}">
 <a class="skip" href="#main-content">Skip to content</a>
 ${!homepage ? '<div class="page-art" aria-hidden="true"></div>' : ''}
 ${masthead(path)}
@@ -625,12 +626,11 @@ function suggestionCTA() {
 export function suggestionPage() {
   return `<div class="shell suggestion-page">
     <header class="request-intro">
-      <a class="request-back" href="/#suggest-a-topic">${icon('back', 'link-icon')} Back to the Lounge</a>
       <h1>Suggest a topic</h1>
       <p>Tell me what you’d like to learn about CSS. Your idea could shape a future article.</p>
     </header>
     <form class="suggestion-form" action="/api/suggest/" method="post">
-      <p id="suggestion-error" role="alert">I couldn’t confirm delivery. Check the fields and try again later.</p>
+      <p id="suggestion-error" role="alert">I couldn’t confirm your suggestion. Check the fields and try again later.</p>
       <label>What would you like me to cover?
         <input name="topic" required maxlength="160" pattern=".*\\S.*" title="Enter a topic with at least one non-space character." placeholder="Grid, Flexbox, typography…">
       </label>
@@ -640,7 +640,7 @@ export function suggestionPage() {
       <div>
         <label for="suggestion-email">Your email <span>Optional</span></label>
         <input id="suggestion-email" name="email" type="email" maxlength="254" autocomplete="email" aria-describedby="suggestion-email-note">
-        <p class="suggestion-note" id="suggestion-email-note">Leave an email address if you’d like a reply.</p>
+        <p class="suggestion-note" id="suggestion-email-note">Leave an email address if you’d like a reply. Suggestions are stored in a private inbox for up to 30 days.</p>
       </div>
       <label hidden>Leave this field empty<input name="website" tabindex="-1" autocomplete="off"></label>
       <button class="button suggestion-action" type="submit">Send suggestion ${forward}</button>
@@ -650,10 +650,10 @@ export function suggestionPage() {
   </div>`;
 }
 
-export function suggestionThanks(local) {
+export function suggestionThanks(preview) {
   return `<div class="shell suggestion-confirmation">
     <h1>Thanks for the <em>idea</em></h1>
-    <p>${local ? 'Your suggestion passed validation. No email was sent in this local preview.' : 'Your suggestion is on its way. Thanks for helping shape a future article.'}</p>
+    <p>${preview ? 'Your suggestion passed validation. No email was sent in this preview.' : 'Your suggestion was received. Thanks for helping shape a future article.'}</p>
   </div>`;
 }
 

@@ -14,8 +14,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -32,9 +34,10 @@ jobs:
             process.exit(0);
           }
           if (!process.env.DEPLOY_HOOK) throw new Error('Configure TCL_HOMEPAGE_DEPLOY_HOOK in repository Actions secrets.');
+          if (!URL.canParse(process.env.DEPLOY_HOOK)) throw new Error('Expected a Vercel deployment hook.');
           const url = new URL(process.env.DEPLOY_HOOK);
-          if (url.protocol !== 'https:' || url.hostname !== 'api.vercel.com' || !url.pathname.startsWith('/v1/integrations/deploy/')) throw new Error('Expected a Vercel deployment hook.');
-          const response = await fetch(url, { method: 'POST', signal: AbortSignal.timeout(30000) });
+          if (url.origin !== 'https://api.vercel.com' || url.username || url.password || !url.pathname.startsWith('/v1/integrations/deploy/')) throw new Error('Expected a Vercel deployment hook.');
+          const response = await fetch(url, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(30000) });
           if (!response.ok) throw new Error('Production rebuild request failed.');
           console.log('Monthly production rebuild requested. Check Vercel for completion.');
           JS

@@ -13,6 +13,14 @@
     "electron": "45.3.4",
     "electron-builder": "26.18.0"
   },
+  "overrides": {
+    "cross-spawn": "8.0.0",
+    "minimatch@>=7 <11": "11.0.28",
+    "tar": "8.2.2",
+    "app-builder-lib": {
+      "semver@^7": "7.8.6"
+    }
+  },
   "build": {
     "appId": "com.noah.cascadelounge.editorialstudio",
     "productName": "Cascade Lounge Editorial Studio",

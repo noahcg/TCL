@@ -29,14 +29,22 @@ const authoredEntry = entry => ['article', 'quick-win'].includes(entry.type) && 
 const publicationDraft = entry => ({ id:entry.path, type:entry.type, slug:entry.slug, savedFile:entry.authoredFile,
   publishedAt:entry.status === 'published' ? entry.date || entry.updatedAt || true : null, authored:true });
 
+const maxDraftBytes = 650_000;
+class DraftTooLarge extends Error {}
+
 async function readJson(request) {
-  let body = '';
-  request.setEncoding('utf8');
-  for await (const chunk of request) {
-    body += chunk;
-    if (Buffer.byteLength(body) > 650_000) throw new Error('The draft is too large.');
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of request.iterator({ destroyOnReturn: false })) {
+    size += chunk.length;
+    if (size > maxDraftBytes) throw new DraftTooLarge();
+    chunks.push(chunk);
   }
-  try { return JSON.parse(body); } catch { throw new Error('Invalid request data.'); }
+  try {
+    const body = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks, size)));
+    if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error();
+    return body;
+  } catch { throw new Error('Invalid request data.'); }
 }
 
 export async function createAdminServer({ root = process.cwd(), apiKey = process.env.OPENAI_API_KEY,
@@ -66,7 +74,7 @@ export async function createAdminServer({ root = process.cwd(), apiKey = process
       job = { ...job, status: 'error', error: error.message };
     });
   };
-  const server = createServer(async (request, response) => {
+  const server = createServer({ headersTimeout: 10_000, requestTimeout: 30_000 }, async (request, response) => {
     const send = (status, data, type = 'application/json') => {
       response.writeHead(status, { ...security, 'Content-Type': type });
       response.end(request.method === 'HEAD' ? undefined : type === 'application/json' ? JSON.stringify(data) : data);
@@ -82,7 +90,10 @@ export async function createAdminServer({ root = process.cwd(), apiKey = process
     if (url.pathname.startsWith('/admin/api/')) {
       const supplied = Buffer.from(request.headers['x-admin-token'] || '');
       if (supplied.length !== token.length || !timingSafeEqual(supplied, Buffer.from(token))) return send(403, { error: 'Refresh the studio to reconnect.' });
-      if (request.headers.origin && request.headers.origin !== `http://${expectedHost}`) return send(403, { error: 'Invalid request origin.' });
+      if (request.headers['sec-fetch-site'] === 'same-site' ||
+          (request.headers.origin && request.headers.origin !== `http://${expectedHost}`)) {
+        return send(403, { error: 'Invalid request origin.' });
+      }
       if (request.method === 'GET' && url.pathname === '/admin/api/state') {
         try {
           const inventory = await inventoryLoader();
@@ -99,7 +110,11 @@ export async function createAdminServer({ root = process.cwd(), apiKey = process
         catch (error) { return send(400, { error: error.message }); }
       }
       if (request.method !== 'POST') return send(405, { error: 'Method not allowed.' });
-      if (!request.headers['content-type']?.startsWith('application/json')) return send(415, { error: 'JSON is required.' });
+      if (request.headers['content-type']?.split(';', 1)[0].trim().toLowerCase() !== 'application/json' ||
+          (request.headers['content-encoding'] && request.headers['content-encoding'].toLowerCase() !== 'identity')) {
+        return send(415, { error: 'JSON is required.' });
+      }
+      if (Number(request.headers['content-length']) > maxDraftBytes) return send(413, { error: 'The draft is too large.' });
       if (job?.status === 'running' || mutating) return send(409, { error: 'Another task is running. Wait for it to finish.' });
       mutating = true;
       try {
@@ -240,6 +255,7 @@ export async function createAdminServer({ root = process.cwd(), apiKey = process
         });
         return send(202, { accepted: true });
       } catch (error) {
+        if (error instanceof DraftTooLarge) return send(413, { error: 'The draft is too large.' });
         return send(400, { error: error.code ? 'Could not save studio data. Check file permissions and try again.' : error.message });
       } finally { mutating = false; }
     }
