@@ -909,7 +909,7 @@ th { background:var(--soft) }
 .suggestion-page :focus-visible { outline-color:var(--amber); outline-offset:4px }
 .suggestion-confirmation {
   padding-block:clamp(3.5rem,9vw,8rem);
-  text-align:center;
+  text-align:start;
 }
 .suggestion-confirmation h1 {
   font:450 clamp(2.625rem,5.2vw,4.5rem)/1.04 var(--serif);
@@ -919,13 +919,13 @@ th { background:var(--soft) }
   content:"";
   display:block;
   inline-size:3rem;
-  margin:0 auto 1.75rem;
+  margin-block-end:1.75rem;
   border-block-start:1px solid var(--amber);
 }
 .suggestion-confirmation em { color:var(--home-gold) }
 .suggestion-confirmation p {
-  max-inline-size:34ch;
-  margin:1rem auto 0;
+  max-inline-size:46ch;
+  margin-block-start:1rem;
   color:var(--suggestion-muted);
   font-size:clamp(1.0625rem,1.5vw,1.25rem);
   text-wrap:pretty;

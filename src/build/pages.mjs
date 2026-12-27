@@ -652,8 +652,8 @@ export function suggestionPage() {
 
 export function suggestionThanks(local) {
   return `<div class="shell suggestion-confirmation">
-    <h1>Thanks for the <em>idea.</em></h1>
-    <p>${local ? 'Your suggestion passed validation. No email was sent in this local preview.' : 'Your suggestion has been sent.'}</p>
+    <h1>Thanks for the <em>idea</em></h1>
+    <p>${local ? 'Your suggestion passed validation. No email was sent in this local preview.' : 'Your suggestion is on its way. Thanks for helping shape a future article.'}</p>
   </div>`;
 }
 

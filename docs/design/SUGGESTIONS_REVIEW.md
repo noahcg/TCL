@@ -21,6 +21,6 @@ Production recorded a 503 when the three mail settings were absent. The enhanced
 
 ## Confirmation layout
 
-The owner asked to remove both links from the confirmation. The original two-column layout put the article action beside a narrow heading. The new screen centers the thank-you and one delivery message under a short amber rule. The forest background, Newsreader heading, and shared navigation preserve DD-01, DD-02, and DD-12. The confirmation uses a page heading and text without additional controls.
+The owner asked to remove both links from the confirmation and keep the original wording aligned to the left. The original two-column layout put the article action beside a narrow heading. The new screen gives the full thank-you and delivery message one column under a short amber rule. The forest background, Newsreader heading, and shared navigation preserve DD-01, DD-02, and DD-12. The confirmation uses a page heading and text without additional controls.
 
 Compared the original desktop screenshot with renders at 1458 and 390 CSS pixels. At 320 pixels, enlarged text at 200% and forced colors stay within the viewport. Chromium and mobile WebKit checks cover success after keyboard and native form submission, Back navigation, heading structure, link removal, and scoped axe scans. The local preview identifies simulated delivery. This visual change requires no edits to the email function or delivery settings.

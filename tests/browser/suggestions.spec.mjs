@@ -32,7 +32,7 @@ test('reader can reach the suggestion form, recover from a failed delivery and s
   await send.click();
   await expect(page).toHaveURL(/\/suggest\/thanks\/$/);
   const confirmation = page.getByRole('main');
-  await expect(confirmation.getByRole('heading', { name: 'Thanks for the idea.', level: 1 })).toBeVisible();
+  await expect(confirmation.getByRole('heading', { name: 'Thanks for the idea', exact:true, level: 1 })).toBeVisible();
   await expect(confirmation).toContainText('No email was sent');
   await expect(confirmation.getByRole('link')).toHaveCount(0);
   await expect(confirmation.getByRole('button')).toHaveCount(0);
@@ -72,7 +72,7 @@ test.describe('native post', () => {
     await page.locator('[name=topic]').fill('Container queries');
     await page.locator('.suggestion-form button').click();
     await expect(page).toHaveURL(/\/suggest\/thanks\/$/);
-    await expect(page.getByRole('heading', { name: 'Thanks for the idea.', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Thanks for the idea', exact:true, level: 1 })).toBeVisible();
   });
 });
 
