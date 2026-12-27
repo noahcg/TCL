@@ -2,7 +2,7 @@
 
 ## Scope and baseline
 
-The owner requested a dedicated homepage invitation below “Under the Surface” and above “CSS topics.” The section gives the suggestion a heading, a short explanation and one action. The archive and article invitations provide entry from reading routes. The form and confirmation use an open two-column layout based on “The CSS behind it.” The form sits directly on a forest background and stacks beneath its introduction on phones.
+The owner requested a dedicated homepage invitation below “Under the Surface” and above “CSS topics.” The section gives the suggestion a heading, a short explanation and one action. The archive and article invitations provide entry from reading routes. The form uses an open two-column layout based on “The CSS behind it.” It sits directly on a forest background and stacks beneath its introduction on phones.
 
 Compared the prior homepage header with Chromium captures at 390 and 1440 CSS pixels. The small editorial note returns beside “A Closer Look.” The invitation uses the same margins as the teaching feature and begins at a horizontal rule below the code. The button aligns to the right on desktop and sits beneath the copy on phones. The form uses cream Newsreader, muted copy, ruled fields and a solid burnt-orange action. Form labels remain visible during input, and the email hint is associated with its field.
 
@@ -18,3 +18,9 @@ Relevant decisions are DD-01 through DD-05, DD-07, DD-08 and DD-12. Catalog entr
 ## Delivery feedback
 
 Production recorded a 503 when the three mail settings were absent. The enhanced form identifies the temporary outage and keeps the reader’s entries. Rate limiting gives its own retry guidance. The native fallback still reports an unsuccessful submission. Runtime logs record missing setting names, the provider’s status, or a transport failure. Visitor input, addresses, and credentials stay out of those logs and responses.
+
+## Confirmation layout
+
+The owner asked to remove both links from the confirmation. The original two-column layout put the article action beside a narrow heading. The new screen centers the thank-you and one delivery message under a short amber rule. The forest background, Newsreader heading, and shared navigation preserve DD-01, DD-02, and DD-12. The confirmation uses a page heading and text without additional controls.
+
+Compared the original desktop screenshot with renders at 1458 and 390 CSS pixels. At 320 pixels, enlarged text at 200% and forced colors stay within the viewport. Chromium and mobile WebKit checks cover success after keyboard and native form submission, Back navigation, heading structure, link removal, and scoped axe scans. The local preview identifies simulated delivery. This visual change requires no edits to the email function or delivery settings.

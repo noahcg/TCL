@@ -837,7 +837,7 @@ th { background:var(--soft) }
 .home-request > div { flex:1 1 24rem; min-width:0 }
 .home-request h2 { font-size:clamp(2.25rem,4vw,3.5rem); font-weight:450; line-height:1.08 }
 .home-request p { margin-block-start:.65rem; color:#c8c6ae; font-size:1.0625rem }
-.home-request .suggestion-action,.suggestion-form .suggestion-action,.suggestion-return .suggestion-action {
+.home-request .suggestion-action,.suggestion-form .suggestion-action {
   border-color:#cb560b;
   border-radius:.35rem;
   padding-inline:1.25rem;
@@ -900,13 +900,36 @@ th { background:var(--soft) }
 .suggestion-form input::placeholder,.suggestion-note { color:var(--suggestion-muted) }
 .suggestion-form input::placeholder { opacity:1 }
 .suggestion-note { margin-block-start:.5rem; font-size:.9375rem }
-.suggestion-form .suggestion-action,.suggestion-return .suggestion-action { justify-self:start }
+.suggestion-form .suggestion-action { justify-self:start }
 .suggestion-form [role=status] { min-width:0; color:var(--amber); font-weight:600 }
 .suggestion-form [role=status]:empty { position:absolute; clip-path:inset(50%) }
 #suggestion-error { color:var(--amber); font-weight:600 }
 #suggestion-error:not(:target) { display:none }
 .suggestion-form button:disabled { cursor:wait; background:var(--pine) }
 .suggestion-page :focus-visible { outline-color:var(--amber); outline-offset:4px }
+.suggestion-confirmation {
+  padding-block:clamp(3.5rem,9vw,8rem);
+  text-align:center;
+}
+.suggestion-confirmation h1 {
+  font:450 clamp(2.625rem,5.2vw,4.5rem)/1.04 var(--serif);
+  text-wrap:balance;
+}
+.suggestion-confirmation h1::before {
+  content:"";
+  display:block;
+  inline-size:3rem;
+  margin:0 auto 1.75rem;
+  border-block-start:1px solid var(--amber);
+}
+.suggestion-confirmation em { color:var(--home-gold) }
+.suggestion-confirmation p {
+  max-inline-size:34ch;
+  margin:1rem auto 0;
+  color:var(--suggestion-muted);
+  font-size:clamp(1.0625rem,1.5vw,1.25rem);
+  text-wrap:pretty;
+}
 @media(max-width:52rem) {
   .suggestion-page { grid-template-columns:minmax(0,1fr); gap:2rem }
   .request-back { margin-block-end:.5rem }
@@ -926,6 +949,7 @@ th { background:var(--soft) }
   }
   .suggestion-form :is(input,textarea) { color:FieldText }
   .suggestion-form input::placeholder { color:FieldText }
+  .suggestion-confirmation em { color:CanvasText }
   .button.suggestion-action { border-color:ButtonText; background:ButtonFace; color:ButtonText }
 }
 @media print { .suggestion-cta { display:none } }

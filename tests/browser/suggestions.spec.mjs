@@ -31,7 +31,11 @@ test('reader can reach the suggestion form, recover from a failed delivery and s
   await expect(topic).toHaveValue('How does subgrid work?');
   await send.click();
   await expect(page).toHaveURL(/\/suggest\/thanks\/$/);
-  await expect(page.locator('main')).toContainText('No email was sent');
+  const confirmation = page.getByRole('main');
+  await expect(confirmation.getByRole('heading', { name: 'Thanks for the idea.', level: 1 })).toBeVisible();
+  await expect(confirmation).toContainText('No email was sent');
+  await expect(confirmation.getByRole('link')).toHaveCount(0);
+  await expect(confirmation.getByRole('button')).toHaveCount(0);
   await page.goBack();
   await expect(send).toBeEnabled();
 });
@@ -45,7 +49,9 @@ test('suggestion controls fit, have accessible names and work without motion', a
     for (const width of [320, 768, 1024, 1201, 1440]) {
       await page.setViewportSize({ width, height: 850 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-      expect((await page.locator('.suggestion-action').boundingBox()).height).toBeGreaterThanOrEqual(44);
+      if (path !== '/suggest/thanks/') {
+        expect((await page.locator('.suggestion-action').boundingBox()).height).toBeGreaterThanOrEqual(44);
+      }
     }
   }
 });
@@ -66,6 +72,7 @@ test.describe('native post', () => {
     await page.locator('[name=topic]').fill('Container queries');
     await page.locator('.suggestion-form button').click();
     await expect(page).toHaveURL(/\/suggest\/thanks\/$/);
+    await expect(page.getByRole('heading', { name: 'Thanks for the idea.', level: 1 })).toBeVisible();
   });
 });
 

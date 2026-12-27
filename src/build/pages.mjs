@@ -622,19 +622,13 @@ function suggestionCTA() {
   </aside>`;
 }
 
-function suggestionLayout(title, intro, content) {
+export function suggestionPage() {
   return `<div class="shell suggestion-page">
     <header class="request-intro">
       <a class="request-back" href="/#suggest-a-topic">${icon('back', 'link-icon')} Back to the Lounge</a>
-      <h1>${title}</h1>
-      <p>${intro}</p>
+      <h1>Suggest a topic</h1>
+      <p>Tell me what you’d like to learn about CSS. Your idea could shape a future article.</p>
     </header>
-    ${content}
-  </div>`;
-}
-
-export function suggestionPage() {
-  return suggestionLayout('Suggest a topic', 'Tell me what you’d like to learn about CSS. Your idea could shape a future article.', `
     <form class="suggestion-form" action="/api/suggest/" method="post">
       <p id="suggestion-error" role="alert">I couldn’t confirm delivery. Check the fields and try again later.</p>
       <label>What would you like me to cover?
@@ -652,14 +646,15 @@ export function suggestionPage() {
       <button class="button suggestion-action" type="submit">Send suggestion ${forward}</button>
       <p role="status"></p>
     </form>
-    <script type="module" src="/assets/suggest.js"></script>`);
+    <script type="module" src="/assets/suggest.js"></script>
+  </div>`;
 }
 
 export function suggestionThanks(local) {
-  return suggestionLayout('Thanks for the idea', local ? 'Your suggestion passed validation. No email was sent in this local preview.' : 'Your suggestion is on its way. Thanks for helping shape a future article.', `
-    <div class="suggestion-return">
-      <a class="button suggestion-action" href="/articles/">Browse articles ${forward}</a>
-    </div>`);
+  return `<div class="shell suggestion-confirmation">
+    <h1>Thanks for the <em>idea.</em></h1>
+    <p>${local ? 'Your suggestion passed validation. No email was sent in this local preview.' : 'Your suggestion has been sent.'}</p>
+  </div>`;
 }
 
 export function searchPage() {
