@@ -1,18 +1,30 @@
 // Server only. Never return provider responses or include visitor input in headers other than Reply-To.
 async function sendEmail({ topic, details, email }) {
+  const missing = ['RESEND_API_KEY', 'TCL_SUGGEST_FROM', 'TCL_SUGGEST_TO']
+    .filter(name => !process.env[name]?.trim());
+  if (missing.length) {
+    console.error('Suggestion email is missing production settings', { missing });
+    return false;
+  }
+
   const { RESEND_API_KEY, TCL_SUGGEST_FROM, TCL_SUGGEST_TO } = process.env;
-  if (!RESEND_API_KEY || !TCL_SUGGEST_FROM || !TCL_SUGGEST_TO) return false;
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      from: TCL_SUGGEST_FROM, to: [TCL_SUGGEST_TO], reply_to: email || undefined,
-      subject: 'The Cascade Lounge — Article suggestion',
-      text: [topic, details, email && `Reply to ${email}`].filter(Boolean).join('\n\n'),
-    }),
-    signal: AbortSignal.timeout(8000),
-  });
-  return response.ok;
+  try {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${RESEND_API_KEY.trim()}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from: TCL_SUGGEST_FROM.trim(), to: [TCL_SUGGEST_TO.trim()], reply_to: email || undefined,
+        subject: 'The Cascade Lounge — Article suggestion',
+        text: [topic, details, email && `Reply to ${email}`].filter(Boolean).join('\n\n'),
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) console.error('Resend rejected the suggestion email', { status: response.status });
+    return response.ok;
+  } catch (error) {
+    console.error(error?.name === 'TimeoutError' ? 'Suggestion email request timed out' : 'Suggestion email request failed');
+    return false;
+  }
 }
 
 // Best-effort per-instance throttling, bounded so stale addresses cannot accumulate.

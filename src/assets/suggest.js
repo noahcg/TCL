@@ -18,9 +18,13 @@ form.addEventListener('submit', async event => {
       location.assign('/suggest/thanks/');
       return;
     }
-    status.textContent = response.status === 400
-      ? 'Check your topic and email address, then try again.'
-      : 'I couldn’t receive your suggestion. Please try again in a few minutes.';
+    if (response.status === 400) {
+      status.textContent = 'Check your topic and email address, then try again.';
+    } else if (response.status === 429) {
+      status.textContent = 'Too many submissions in a short time. Wait a minute and try again.';
+    } else {
+      status.textContent = 'Suggestions are temporarily unavailable. I couldn’t confirm delivery.';
+    }
   } catch {
     status.textContent = 'I couldn’t confirm delivery. Check your connection and try again.';
   }

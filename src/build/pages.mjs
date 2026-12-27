@@ -636,7 +636,7 @@ function suggestionLayout(title, intro, content) {
 export function suggestionPage() {
   return suggestionLayout('Suggest a topic', 'Tell me what you’d like to learn about CSS. Your idea could shape a future article.', `
     <form class="suggestion-form" action="/api/suggest/" method="post">
-      <p id="suggestion-error" role="alert">I couldn’t receive your suggestion. Check the fields and try again in a few minutes.</p>
+      <p id="suggestion-error" role="alert">I couldn’t confirm delivery. Check the fields and try again later.</p>
       <label>What would you like me to cover?
         <input name="topic" required maxlength="160" pattern=".*\\S.*" title="Enter a topic with at least one non-space character." placeholder="Grid, Flexbox, typography…">
       </label>

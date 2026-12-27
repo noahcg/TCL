@@ -27,7 +27,7 @@ test('reader can reach the suggestion form, recover from a failed delivery and s
   }
   await page.route('**/api/suggest/', route => route.fulfill({ status: 503 }), { times: 1 });
   await page.keyboard.press('Enter');
-  await expect(page.locator('.suggestion-form [role=status]')).toContainText('try again');
+  await expect(page.locator('.suggestion-form [role=status]')).toContainText('Suggestions are temporarily unavailable');
   await expect(topic).toHaveValue('How does subgrid work?');
   await send.click();
   await expect(page).toHaveURL(/\/suggest\/thanks\/$/);
