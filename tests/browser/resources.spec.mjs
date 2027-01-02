@@ -3,12 +3,12 @@ import { test, expect } from '@playwright/test';
 test('reading room search matches useful notes, restores its URL, and recovers from no results', async ({ page }) => {
   await page.goto('/resources/');
   const query = page.getByRole('searchbox', { name: 'Search resources', exact: true });
-  await query.fill('illustrated edge cases');
+  await query.fill('illustrated flex');
   await expect(page.locator('[data-resource]:visible')).toHaveCount(1);
-  await expect(page.getByRole('link', { name: 'Ahmad Shadeed', exact: true })).toBeVisible();
-  expect(new URL(page.url()).searchParams.get('q')).toBe('illustrated edge cases');
+  await expect(page.getByRole('link', { name: 'Defensive CSS', exact: true })).toBeVisible();
+  expect(new URL(page.url()).searchParams.get('q')).toBe('illustrated flex');
   await page.reload();
-  await expect(query).toHaveValue('illustrated edge cases');
+  await expect(query).toHaveValue('illustrated flex');
   await expect(page.locator('[data-resource]:visible')).toHaveCount(1);
   await query.fill('nothing matches this phrase');
   await expect(page.getByRole('heading', { name: 'No resources found.', exact: true })).toBeVisible();
@@ -28,7 +28,7 @@ test('shortlist saves across reloads, combines with search, and handles its last
   await keep.focus();
   await keep.press('Enter');
   await expect(keep).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: 'Save Ahmad Shadeed', exact: true }).click();
+  await page.getByRole('button', { name: 'Save Defensive CSS', exact: true }).click();
   await page.reload();
   await expect(keep).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.resource-saved-count')).toHaveText('2');
@@ -43,7 +43,7 @@ test('shortlist saves across reloads, combines with search, and handles its last
   await expect(shortlist).toHaveAttribute('aria-pressed', 'true');
   await expect(query).toHaveValue('MDN');
   await page.getByRole('search', { name: 'Filter resources' }).getByRole('button', { name: 'Clear', exact: true }).click();
-  await page.getByRole('button', { name: 'Save Ahmad Shadeed', exact: true }).click();
+  await page.getByRole('button', { name: 'Save Defensive CSS', exact: true }).click();
   await keep.focus();
   await keep.press('Enter');
   await expect(shortlist).toBeFocused();
@@ -63,7 +63,7 @@ test('reading room remains searchable without storage', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'MDN Web Docs', exact: true })).toBeVisible();
   await expect(page.locator('[data-resource]:visible')).toHaveCount(1);
   await page.getByRole('searchbox', { name: 'Search resources', exact: true }).fill('Kevin');
-  await expect(page.getByRole('link', { name: 'Kevin Powell', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Responsive Layouts Without Media Queries', exact: true })).toBeVisible();
 });
 
 test('shortlist recovers from malformed saved data and ignores stale resource IDs', async ({ page }) => {
@@ -87,10 +87,14 @@ test('all resources and category deep links work without JavaScript', async ({ b
   await expect(page.locator('[data-resource]')).toHaveCount(7);
   await expect(page.getByRole('search', { name: 'Filter resources' })).toBeHidden();
   await expect(page.locator('.resource-save:visible')).toHaveCount(0);
-  await page.getByRole('navigation', { name: 'Resource categories' }).getByRole('link', { name: 'Community', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Resource categories' }).getByRole('link', { name: 'CSS in Practice', exact: true }).click();
   await expect(page).toHaveURL(/#community$/);
-  await expect(page.locator('#community').getByRole('heading', { name: 'Community', exact: true })).toBeInViewport();
-  await expect(page.getByRole('link', { name: 'Lynn Fisher', exact: true })).toHaveAttribute('href', '/resources/lynn-fisher/');
+  await expect(page.locator('#community').getByRole('heading', { name: 'CSS in Practice', exact: true })).toBeInViewport();
+  await expect(page.getByRole('link', { name: 'Visit A Single Div', exact: true })).toHaveAttribute('href', 'https://a.singlediv.com/');
+  await page.getByRole('link', { name: 'A Single Div', exact: true }).click();
+  await expect(page).toHaveURL(/\/resources\/lynn-fisher\/$/);
+  await expect(page.getByRole('heading', { name: 'A Single Div', level: 1 })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Visit A Single Div' })).toHaveAttribute('href', 'https://a.singlediv.com/');
   await context.close();
 });
 

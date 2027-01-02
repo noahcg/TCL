@@ -7,7 +7,7 @@ import { loadContent, sourceUrl } from '../src/build/content.mjs';
 import { buildEnvironment } from '../src/build/environment.mjs';
 import { compareArticlePublication, loadArticleImages } from '../src/build/article-media.mjs';
 import { loadHomeShareImage } from '../src/build/site-media.mjs';
-import { articlesPage, detailRoutes, home, notFound, page, quickPage, resourcesPage, searchPage, suggestionPage, suggestionThanks, topicsPage, topicPage } from '../src/build/pages.mjs';
+import { articlesPage, curateResource, detailRoutes, home, notFound, page, quickPage, resourcesPage, searchPage, suggestionPage, suggestionThanks, topicsPage, topicPage } from '../src/build/pages.mjs';
 
 import { topics, topicPath, topicEntries, seoMetadata, sitemapXml, atomFeed } from '../src/build/seo.mjs';
 
@@ -25,7 +25,11 @@ const localDraft = isLocal && inventory.find(entry =>
 const artworkEntries = published.filter(entry => entry.type === 'article');
 if (localDraft) artworkEntries.push(localDraft);
 const images = await loadArticleImages(artworkEntries);
-const content = published.map(entry => entry.type === 'article' ? { ...entry, image: images.get(entry.slug) } : entry);
+const content = published.map(entry => {
+  if (entry.type === 'article') return { ...entry, image: images.get(entry.slug) };
+  if (entry.type === 'resource') return curateResource(entry);
+  return entry;
+});
 const previewArticle = localDraft ? { ...localDraft, image:images.get(localDraft.slug) } : null;
 const byType = (type) => content.filter(record => record.type === type);
 const articles = byType('article').sort(compareArticlePublication);

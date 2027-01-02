@@ -415,7 +415,7 @@ test('Quick Win showcase copies the expanded example and preserves its source sn
 
 test('Resources categories resolve to populated sections and real detail routes', async ({ page }) => {
   await page.goto('/resources/');
-  for (const [title, id] of [['Documentation', 'documentation'], ['Tools', 'tools'], ['Patterns', 'patterns'], ['Community', 'community']]) {
+  for (const [title, id] of [['Documentation', 'documentation'], ['Tools', 'tools'], ['Patterns', 'patterns'], ['CSS in Practice', 'community']]) {
     await page.getByRole('navigation', { name: 'Resource categories' }).getByRole('link', { name: title, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`#${id}$`));
     await page.reload();

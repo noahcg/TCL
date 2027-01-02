@@ -329,17 +329,43 @@ const resourceCategories = [
   { id: 'documentation', title: 'Documentation', description: 'Specifications and platform references.', icon: 'book' },
   { id: 'tools', title: 'Tools', description: 'Inspect and debug CSS in the browser.', icon: 'tool' },
   { id: 'patterns', title: 'Patterns', description: 'Layout guides and interface examples.', icon: 'layers' },
-  { id: 'community', title: 'Community', description: 'Tutorials, experiments, and developer research.', icon: 'people' },
+  { id: 'community', title: 'CSS in Practice', description: 'Tutorials to follow, experiments to explore, and research on how developers use CSS.', icon: 'people' },
 ];
 
 const resourceNotes = {
   'mdn-web-docs': { note: 'CSS syntax, browser support tables, and examples for the web platform.' },
   'css-tricks': { note: 'Front-end articles, CSS layout guides, and reusable interface patterns.' },
-  'kevin-powell': { note: 'Video tutorials on CSS layout, responsive design, and modern browser features.' },
-  'ahmad-shadeed': { note: 'Illustrated articles on responsive layouts, interface details, and CSS edge cases.' },
-  'lynn-fisher': { note: 'CSS experiments, interactive websites, and visual design projects.' },
-  'state-of-css-devographics': { note: 'An annual survey of CSS feature adoption and developer experience.' },
 };
+
+// Keep saved IDs and detail URLs when replacing the imported profiles.
+const practicePicks = {
+  'kevin-powell': {
+    title: 'Responsive Layouts Without Media Queries',
+    url: 'https://www.youtube.com/watch?v=p3_xN2Zp1TY',
+    summary: 'Watch Kevin Powell build five responsive layouts, including a flexible grid, without writing a media query.',
+  },
+  'ahmad-shadeed': {
+    title: 'Defensive CSS',
+    url: 'https://defensivecss.dev/',
+    summary: 'Try Ahmad Shadeed’s illustrated examples for layouts that hold up when text runs long, images change shape, or flex items run out of room.',
+  },
+  'lynn-fisher': {
+    title: 'A Single Div',
+    url: 'https://a.singlediv.com/',
+    summary: 'Explore Lynn Fisher’s gallery of drawings made with CSS and one HTML element apiece.',
+  },
+  'state-of-css-devographics': {
+    title: 'State of CSS 2025 · Features',
+    url: 'https://2025.stateofcss.com/en-US/features/',
+    summary: 'Compare what survey respondents had tried and how they felt about features such as subgrid, aspect-ratio, and :has().',
+  },
+};
+
+export function curateResource(entry) {
+  if (!Object.hasOwn(practicePicks, entry.slug)) return entry;
+  const pick = practicePicks[entry.slug];
+  return { ...entry, ...pick, html: `<p>${e(pick.summary)}</p>`, searchText: `${pick.title} ${pick.summary}` };
+}
 
 function resourceItem(entry) {
   const notes = resourceNotes[entry.slug] || {};

@@ -137,22 +137,6 @@
     "title": "CSS field-sizing: A Textarea That Grows to Eight Lines",
     "description": "Build a growing textarea with CSS field-sizing: content, cap its height at eight lines, and keep longer replies scrollable with a usable fallback."
   },
-  "/resources/kevin-powell/": {
-    "title": "Kevin Powell: CSS Tutorials and Front-End Learning",
-    "description": "Discover Kevin Powell\u2019s CSS tutorials and practical explanations of responsive layouts, modern styling techniques and everyday front-end patterns."
-  },
-  "/resources/ahmad-shadeed/": {
-    "title": "Ahmad Shadeed: CSS Layout and UI Design Articles",
-    "description": "Explore Ahmad Shadeed\u2019s visual explanations of CSS layouts, responsive components and interface edge cases, selected for front-end developers."
-  },
-  "/resources/lynn-fisher/": {
-    "title": "Lynn Fisher: Creative CSS and Front-End Inspiration",
-    "description": "Explore Lynn Fisher\u2019s creative front-end work, CSS illustrations and experimental interfaces for inspiration beyond everyday component patterns."
-  },
-  "/resources/state-of-css-devographics/": {
-    "title": "State of CSS: Front-End Trends and Developer Surveys",
-    "description": "Find the State of CSS survey by Devographics. Explore how developers use CSS features, follow emerging patterns and identify learning opportunities."
-  },
   "/resources/css-tricks/": {
     "title": "CSS-Tricks: CSS Guides and Front-End Resources",
     "description": "Find CSS-Tricks articles, references and practical guides for CSS and front-end development, with a direct link to the original resource."
