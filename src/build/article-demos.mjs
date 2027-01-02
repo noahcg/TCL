@@ -5,6 +5,25 @@ const check = (id, text, checked = false) => `<label class="ad-control"><input t
 const sample = (text = 'A little room for good ideas.') => `<div class="ad-sample">${text}</div>`;
 export const articleDemos = {
   ...gridHomepageDemos,
+  'css-logical-properties': {
+    help: 'Switch to Arabic and watch the border follow the first word.',
+    support: 'border-inline-start: 1px solid',
+    fallback: 'The notices keep their reading directions even if the browser omits the border.',
+    html: `<input type="checkbox" id="ad-arabic"><label class="ad-control" for="ad-arabic">Show Arabic</label>
+      <p class="ad-notice" lang="en" dir="ltr">The second set starts at nine.</p>
+      <p class="ad-notice" lang="ar" dir="rtl">تبدأ الفقرة الثانية في التاسعة.</p>`,
+    css: `.ad-notice {
+  border-inline-start: 0.375rem solid #a3440c;
+  padding-inline-start: 1rem;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+#ad-arabic:checked ~ .ad-notice[lang="en"],
+#ad-arabic:not(:checked) ~ .ad-notice[lang="ar"] {
+  display: none;
+}`,
+  },
   'when-is-modern-css-ready-for-production': {
     help: 'Toggle line balancing and compare where the heading breaks. At some widths the breaks may already be even.',
     fallback: 'Ordinary wrapping keeps the full heading readable when balancing is unavailable.',

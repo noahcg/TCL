@@ -1,4 +1,8 @@
 {
+  "/articles/css-logical-properties/": {
+    "title": "CSS Logical Properties: Inline, Block and Writing Modes",
+    "description": "Try four interactive examples to see how borders, padding and margins follow English, Arabic and vertical Japanese text. Debug spacing in mixed-direction layouts."
+  },
   "/articles/when-is-modern-css-ready-for-production/": {
     "title": "When Is Modern CSS Ready for Production?",
     "description": "Learn when modern CSS is safe to ship, what Baseline means, and how to build reliable fallbacks with the cascade and @supports."

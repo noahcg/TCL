@@ -45,6 +45,16 @@ for (const [id, demo] of Object.entries(articleDemos)) {
       const before = await layout();
       await workbench.getByRole('checkbox').check();
       await expect.poll(layout).not.toEqual(before);
+    } else if (id === 'css-logical-properties') {
+      const toggle = workbench.getByRole('checkbox', { name: 'Show Arabic' });
+      const notice = workbench.locator('.ad-notice:visible');
+      await expect(notice).toHaveCSS('border-left-style', 'solid');
+      await toggle.press('Space');
+      await expect(notice).toHaveAttribute('lang', 'ar');
+      await expect(notice).toHaveCSS('border-right-style', 'solid');
+      await expect(notice).toHaveCSS('border-left-style', 'none');
+      await toggle.press('Space');
+      await expect(notice).toHaveAttribute('lang', 'en');
     } else if (id === 'when-is-modern-css-ready-for-production') {
       const heading = workbench.locator('.ad-headline');
       const toggle = workbench.getByRole('checkbox', { name: 'Balance lines' });

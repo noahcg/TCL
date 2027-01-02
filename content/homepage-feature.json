@@ -26,6 +26,13 @@
     "aspect-ratio"
   ],
   "features": {
+    "css-logical-properties": {
+      "topic": "CSS logical properties",
+      "headline": "Where does the first line start?",
+      "explanation": "The same notice starts on the left in English and on the right in Arabic. Give its border and padding a shared reference point with inline-start.",
+      "demoTitle": "One border, two directions",
+      "demoDescription": "Switch the notice between English and Arabic to see the border follow the text."
+    },
     "when-is-modern-css-ready-for-production": {
       "topic": "Progressive enhancement",
       "headline": "What happens when a browser ignores a rule?",

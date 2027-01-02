@@ -2,6 +2,13 @@
   "version": 1,
   "proposals": [
     {
+      "articleSlug": "css-logical-properties",
+      "title": "Follow the first word of a show notice",
+      "interaction": "Switch the notice between English and Arabic.",
+      "result": "The border and padding move to the side where each sentence starts.",
+      "fallback": "Both notices retain their language and direction without logical borders."
+    },
+    {
       "articleSlug": "when-is-modern-css-ready-for-production",
       "title": "Balance a heading one declaration at a time",
       "interaction": "Toggle line balancing and compare where the heading breaks.",
